@@ -4,6 +4,7 @@
 
 #include "detection.hpp"
 #include "video.hpp"
+#include "labyrinth.hpp"
 
 using namespace std;
 using namespace cv;
@@ -91,6 +92,8 @@ void createPolygon(const Mat& frame, const Mat& rvec, const Mat& tvec, const Mat
     } 
 }
 
+//void generateLabyrinth
+
 
 
 int main() {
@@ -125,7 +128,7 @@ int main() {
     // pour ouvrir la caméra 
     //Video video(0);
     // pour ouvir une vidéo 
-    Video video("../input/input.mp4");
+    Video video("../input/input_belle_feuille.mp4");
     
     // checker les fps de la video : 30 fps
     double fps = video.fps();
@@ -159,7 +162,7 @@ int main() {
             //Traitement complet d'une frame
             binary = detection_amelioree::segmentSheet(frame);
             // affichage de la video en binaire
-            //cv::imshow("binary", binary);
+            cv::imshow("binary", binary);
 
         
             //Si on arrive à trouver le contour le plus grand(la feuille)
@@ -268,6 +271,10 @@ int main() {
                     for(vector<Point3f> p : contourWalls) {
                         createPolygon(virtualFrame, rvec, tvec, cameraMatrix, distCoeffs, p, Scalar(230, 216, 173));
                     }
+
+                    // création d'un labyrinthe
+                    Labyrinth lab;
+
 
                 }
             }

@@ -5,7 +5,8 @@ namespace detection {
 
     vector<Point2f> sortCorners(vector<Point2f>& pts, vector<Point2f>& prevPts) {
         // cas 1ere frame : on détermine l'ordre des coins dans le sens horaire
-        if (prevPts.empty()) {
+        //if (prevPts.empty()) {
+          if (true) {
             vector<Point2f> sorted(4);
             double minSum = 1e18, maxSum = -1e18, minDiff = 1e18, maxDiff = -1e18;
             for (const Point2f& p : pts) {
@@ -19,6 +20,7 @@ namespace detection {
             prevPts = sorted;          
             return sorted;
         }
+        /*
         // cas toutes les autres frames : on détermine l'ordre des coins via leur position dans la frame précedente
         else {
             // verifier qu'il y a bien eu sortCorners appelé une fois ? 
@@ -42,7 +44,7 @@ namespace detection {
             }
             prevPts = newPts;
             return newPts;
-        }
+        }*/
     }
 
     
