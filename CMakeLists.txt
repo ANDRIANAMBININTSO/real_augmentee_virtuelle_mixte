@@ -14,6 +14,7 @@ find_package(OpenCV REQUIRED)
 add_executable(main 
     src/detection.cpp
     src/video.cpp
+    src/labyrinth.cpp
     src/main.cpp
 )
 
