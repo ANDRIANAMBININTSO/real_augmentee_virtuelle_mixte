@@ -17,10 +17,10 @@ struct Cell {
 class Labyrinth{
 public:
     explicit Labyrinth(){};
-    explicit Labyrinth(int rows, int cols, int largeurF, int longueurF, std::vector<std::vector<Cell>> grid, std::vector<std::vector<Point3f>> outline) : 
+    explicit Labyrinth(int rows, int cols, int longueurF, int largeurF, std::vector<std::vector<Cell>> grid, std::vector<std::vector<Point3f>> outline) : 
         rows(rows), cols(cols), longueurF(longueurF), largeurF(largeurF), grid(rows, std::vector<Cell>(cols)), outline(outline) {};
 
-    explicit Labyrinth(int rows, int cols, int largeurF, int longueurF) : rows(rows), cols(cols), longueurF(longueurF), largeurF(largeurF){};
+    explicit Labyrinth(int rows, int cols, int longueurF, int largeurF) : rows(rows), cols(cols), longueurF(longueurF), largeurF(largeurF){};
     //explicit Labyrinth(int rows, int cols, std::vector<int>dimFeuille);
 
     void createGrid();

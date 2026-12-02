@@ -85,8 +85,8 @@ void Labyrinth::drawCells(cv::Mat virtualFrame, cv::Mat rvec, cv::Mat tvec, cv::
       // wall 1 : droite, wall 2 : bas
       grid[r][c].walls[1] = 1;
       grid[r][c].walls[2] = 1;
-      cout << grid[r][c].walls[1] << endl;
-      cout << grid[r][c].walls[2] << endl;
+      //cout << grid[r][c].walls[1] << endl;
+      //cout << grid[r][c].walls[2] << endl;
       if (grid[r][c].walls[1] && grid[r][c].walls[2]){
         vector<vector<Point3f>> listePoints {
           // mur droite

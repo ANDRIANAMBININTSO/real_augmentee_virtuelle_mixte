@@ -156,25 +156,25 @@ int main() {
                 // création des points virtuels, coordonnées locales
                 vector<Point3f> virtualPoints = {
                     // face fond (z=0)
-                    {-148.5f, 105.f, 0.f}, // point haut gauche
-                    {148.5f, 105.f, 0.f},  // point haut droite
-                    {148.5f, -105.f, 0.f}, // point bas droite
-                    {-148.5f, -105.f, 0.f}, // point bas gauche
+                    {0.f, 0.f, 0.f},     // point haut gauche
+                    {297.f, 0.f, 0.f},   // point haut droite
+                    {297.f, 210.f, 0.f}, // point bas droite
+                    {0.f, 210.f, 0.f},   // point bas gauche
 
                     // face dessus (z=5)
-                    {-148.5f, 105.f, 5.f}, // point haut gauche
-                    {148.5f, 105.f, 5.f},  // point haut droite
-                    {148.5f, -105.f, 5.f}, // point bas droitet
-                    {-148.5f, -105.f, 5.f} // point bas gauche
+                    {0.f, 0.f, 10.f},     // point haut gauche
+                    {297.f, 0.f, 10.f},   // point haut droite
+                    {297.f, 210.f, 10.f}, // point bas droitet
+                    {0.f, 210.f, 10.f},   // point bas gauche
                 };
 
                 // points virtuels associés aux points réels
                 vector<Point3f> objectPoints = {
                     // face fond
-                    {-148.5f, 105.f, 0.f}, // point haut gauche
-                    {148.5f, 105.f, 0.f},  // point haut droite
-                    {148.5f, -105.f, 0.f}, // point bas droite
-                    {-148.5f, -105.f, 0.f},// point bas gauche
+                    {0.f, 0.f, 0.f},    // point haut gauche
+                    {297.f, 0.f, 0.f},  // point haut droite
+                    {297.f, 210.f, 0.f},// point bas droite
+                    {0.f, 210.f, 0.f},  // point bas gauche
                 };
 
                 Point3f sheetCenter(0.f, 0.f, 0.f);
@@ -200,50 +200,50 @@ int main() {
                     // points de chaque murs du contour du labyrinthe 
                     vector<vector<Point3f>> outline {
                         // mur du haut
-                        {{-148.5f, 105.f, 0.f},
-                        {148.5f, 105.f, 0.f}, 
-                        {148.5f, 100.f, 0.f}, 
-                        {-148.5f, 100.f, 0.f},
+                        {{-2.5f, -2.5f, 0.f},
+                        {297.f, -2.5f, 0.f},  
+                        {297.f, 2.5f, 0.f},
+                        {-2.5f, 2.5f, 0.f},  
 
-                        {-148.5f, 105.f, 10.f}, 
-                        {148.5f, 105.f, 10.f},  
-                        {148.5f, 100.f, 10.f},  
-                        {-148.5f, 100.f, 10.f}},
+                        {-2.5f, -2.5f, 0.f},
+                        {297.f, -2.5f, 0.f}, 
+                        {297.f, 2.5f, 0.f},
+                        {-2.5f, 2.5f, 0.f}},  
 
                         // mur a droite          
-                        {{143.5f, 105.f, 0.f},   
-                        {148.5f, 105.f, 0.f},    
-                        {148.5f, -105.f, 0.f},   
-                        {143.5f, -105.f, 0.f}, 
+                        {{295.5f, 2.5f, 0.f},  
+                        {299.5f, 2.5f, 0.f},   
+                        {299.5f, 212.5f, 0.f},  
+                        {295.5f, 212.5f, 0.f},  
 
-                        {143.5f, 105.f, 10.f},   
-                        {148.5f, 105.f, 10.f},   
-                        {148.5f, -105.f, 10.f},  
-                        {143.5f, -105.f, 10.f}}, 
+                        {295.5f, 2.5f, 10.f},  
+                        {299.5f, 2.5f, 10.f},   
+                        {299.5f, 212.5f, 10.f}, 
+                        {295.5f, 212.5f, 10.f}}, 
                                                 
                                                 
                         // mur du bas            
-                        {{-148.5f, -100.f, 0.f}, 
-                        {148.5f, -100.f, 0.f},   
-                        {148.5f, -105.f, 0.f},   
-                        {-148.5f, -105.f, 0.f}, 
+                        {{-2.5f, 208.5f, 0.f}, 
+                        {299.5f, 208.5f, 0.f},   
+                        {299.5f, 212.5f, 0.f},   
+                        {-2.5f, 212.5f, 0.f}, 
 
-                        {-148.5f, -100.f, 10.f}, 
-                        {148.5f, -100.f, 10.f},  
-                        {148.5f, -105.f, 10.f},  
-                        {-148.5f, -105.f, 10.f}},
+                        {-2.5f, 208.5f, 10.f},
+                        {299.5f, 208.5f, 10.f},
+                        {299.5f, 212.5f, 10.f},
+                        {-2.5f, 212.5f, 10.f}}, 
                                                 
                                                 
                         // mur a gauche          
-                        {{-148.5f, 105.f, 0.f},  
-                        {-143.5f, 105.f, 0.f},   
-                        {-143.5f, -105.f, 0.f},  
-                        {-148.5f, -105.f, 0.f}, 
+                        {{-2.5f, -2.5f, 0.f},  
+                        {2.5f, -2.5f, 0.f},   
+                        {2.5f, 212.5f, 0.f},  
+                        {-2.5f, 212.5f, 0.f}, 
 
-                        {-148.5f, 105.f, 10.f},  
-                        {-143.5f, 105.f, 10.f},  
-                        {-143.5f, -105.f, 10.f}, 
-                        {-148.5f, -105.f, 10.f}} 
+                        {-2.5f, -2.5f, 10.f}, 
+                        {2.5f, -2.5f, 10.f},   
+                        {2.5f, 212.5f, 10.f},  
+                        {-2.5f, 212.5f, 10.f}}, 
                     };
 
                     // création d'un labyrinthe
