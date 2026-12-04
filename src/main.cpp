@@ -261,6 +261,7 @@ int main() {
                     lab.createGrid();
                     lab.drawOutline(virtualFrame, rvec, tvec, cameraMatrix, distCoeffs);
                     lab.drawCells(virtualFrame, rvec, tvec, cameraMatrix, distCoeffs);
+                    
 
                 }
             }

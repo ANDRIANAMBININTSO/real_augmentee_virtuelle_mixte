@@ -7,10 +7,12 @@ using namespace std;
 
 
 struct Cell {
+    bool isNull = 0;
     int row;
     int col;
-    std::vector<Cell> neighbors;
-    bool walls[2] = {1, 1}; // mur droite / mur bas
+    bool walls[2]; // mur droite / mur bas
+    bool isVisited = 0;
+    vector<Cell> neighbors;
 };
 
 
@@ -24,11 +26,12 @@ public:
     //explicit Labyrinth(int rows, int cols, std::vector<int>dimFeuille);
 
     void createGrid();
-    std::vector<cv::Point3f> drawGrid(Labyrinth lab);
-    void generateLabyrinth();
+    //std::vector<cv::Point3f> drawGrid(Labyrinth lab);
     void createPolygon(const Mat& frame, const Mat& rvec, const Mat& tvec, const Mat& cameraMatrix, const Mat& distCoeffs, vector<Point3f> virtualPoints, Scalar color);
     void drawOutline(Mat virtualFrame, Mat rvec, Mat tvec, Mat cameraMatrix, Mat distCoeffs);
     void drawCells(cv::Mat virtualFrame, cv::Mat rvec, cv::Mat tvec, cv::Mat cameraMatrix, cv::Mat distCoeffs);
+    vector<bool> isThereAWall (Cell c);
+    void generateLabyrinth(Cell c);
 
 
 private:

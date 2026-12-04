@@ -83,11 +83,11 @@ void Labyrinth::drawCells(cv::Mat virtualFrame, cv::Mat rvec, cv::Mat tvec, cv::
     for(int c=0; c<grid[r].size(); c++){
       // si les 2 murs sont true --> on doit dessiner les deux murs
       // wall 1 : droite, wall 2 : bas
+      grid[r][c].walls[0] = 1;
       grid[r][c].walls[1] = 1;
-      grid[r][c].walls[2] = 1;
-      //cout << grid[r][c].walls[1] << endl;
-      //cout << grid[r][c].walls[2] << endl;
-      if (grid[r][c].walls[1] && grid[r][c].walls[2]){
+      //cout << grid[r][c].walls[0] << endl;
+      //cout<< grid[r][c].walls[1] << endl;
+      if (grid[r][c].walls[0] && grid[r][c].walls[1]){
         vector<vector<Point3f>> listePoints {
           // mur droite
           {{ ((c+1)*colSize) - 2.5f, r*rowSize, 0.f}, 
@@ -115,6 +115,49 @@ void Labyrinth::drawCells(cv::Mat virtualFrame, cv::Mat rvec, cv::Mat tvec, cv::
           createPolygon(virtualFrame, rvec, tvec, cameraMatrix, distCoeffs, p, cv::Scalar(255,0,0));
         }
       }
+    }
+  }
+}
+
+vector<bool> Labyrinth::isThereAWall (Cell c) {
+  vector<bool> sharedWalls;
+  for (int n=0; n<c.neighbors.size(); n++){
+    // si le voisin n'existe pas on skip
+    if (c.neighbors[n].isNull)
+      sharedWalls.push_back(-1);
+    else {
+      switch(n){
+        case 0:
+          sharedWalls.push_back(c.neighbors[n].walls[1]);
+        case 1:
+          sharedWalls.push_back(c.walls[0]);
+        case 2:
+          sharedWalls.push_back(c.walls[1]);
+        case 3:
+          sharedWalls.push_back(c.neighbors[n].walls[0]);
+      }
+      return sharedWalls;
+    }
+  }
+}
+
+
+void Labyrinth::generateLabyrinth(Cell c) {
+  // ordre des voisins : haut, droite, bas, gauche
+  vector<bool> sharedWalls = isThereAWall(c);
+  for (int n=0; n<sharedWalls.size(); n++){ 
+    // si le mur traité n'est pas cassé
+    if (sharedWalls[n]) {
+      // aucun murs n'est cassé, on casse le premier
+      if (n==3)
+        sharedWalls[0] = 0;
+      else {
+        generateLabyrinth(c.neighbors[n+1]);
+      }
+    }
+    // si le mur traité est cassé, un chemin existe entre les deux cellules donc on change de neighbor
+    else {
+      break;
     }
   }
 }
