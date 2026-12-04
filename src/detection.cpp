@@ -1,48 +1,22 @@
 #include "detection.hpp"
 #include <iostream>
 
+
 namespace detection {
 
     vector<Point2f> sortCorners(vector<Point2f>& pts, vector<Point2f>& prevPts) {
-        // cas 1ere frame : on détermine l'ordre des coins dans le sens horaire
-        if (prevPts.empty()) {
-            vector<Point2f> sorted(4);
-            double minSum = 1e18, maxSum = -1e18, minDiff = 1e18, maxDiff = -1e18;
-            for (const Point2f& p : pts) {
-                double sum = p.x + p.y;    // petit en haut à gauche, grand en bas à droite
-                double diff = p.y - p.x;   // petit en haut à droite, grand en bas à gauche
-                if (sum < minSum)   { minSum = sum;   sorted[0] = p; }  // haut-gauche
-                if (diff < minDiff) { minDiff = diff; sorted[1] = p; }  // haut-droit
-                if (sum > maxSum)   { maxSum = sum;   sorted[2] = p; }  // bas-droit
-                if (diff > maxDiff) { maxDiff = diff; sorted[3] = p; }  // bas-gauche
-            }
-            prevPts = sorted;          
-            return sorted;
+        vector<Point2f> sorted(4);
+        double minSum = 1e18, maxSum = -1e18, minDiff = 1e18, maxDiff = -1e18;
+        for (const Point2f& p : pts) {
+            double sum = p.x + p.y;    // petit en haut à gauche, grand en bas à droite
+            double diff = p.y - p.x;   // petit en haut à droite, grand en bas à gauche
+            if (sum < minSum)   { minSum = sum;   sorted[0] = p; }  // haut-gauche
+            if (diff < minDiff) { minDiff = diff; sorted[1] = p; }  // haut-droit
+            if (sum > maxSum)   { maxSum = sum;   sorted[2] = p; }  // bas-droit
+            if (diff > maxDiff) { maxDiff = diff; sorted[3] = p; }  // bas-gauche
         }
-        // cas toutes les autres frames : on détermine l'ordre des coins via leur position dans la frame précedente
-        else {
-            // verifier qu'il y a bien eu sortCorners appelé une fois ? 
-            vector<Point2f> newPts(4);
-            for (const Point2f& p : pts){
-                float diffMin = 1e18;
-                int diffMinIdx;
-
-                for (int i = 0; i < prevPts.size(); ++i){
-                    const Point2f& pp = prevPts[i];
-                    float diffX = p.x - pp.x;
-                    float diffY = p.y - pp.y;
-                    float diff = diffX*diffX + diffY*diffY;
-
-                    if (diff < diffMin) {
-                    diffMin = diff;
-                    diffMinIdx = i;
-                    }
-                }
-                newPts[diffMinIdx] = p;
-            }
-            prevPts = newPts;
-            return newPts;
-        }
+        prevPts = sorted;          
+        return sorted;
     }
 
     
@@ -102,35 +76,145 @@ namespace detection {
 }
 
 namespace detection_amelioree{
+    bool premiereframe = true;
+    bool feuilletrouvee;
+    vector<Point> prevLargest;
+    vector<Point2f> prevCorners(4);
+
     Mat segmentSheet(const Mat& frame){
-        Mat frame_HSV, frame_blurred, frame_threshold;
-        GaussianBlur(frame, frame_blurred, Size(9,9), 0);
-        // Convert from BGR to HSV colorspace
-        cvtColor(frame_blurred, frame_HSV, COLOR_BGR2HSV);
-        // Detect the object based on HSV Range Values
-        //inRange(frame_HSV, Scalar(low_H, low_S, low_V), Scalar(high_H, high_S, high_V), frame_threshold);
+        if (prevLargest.empty()) {
+            prevLargest = {
+                Point(0, 0),                           // haut-gauche
+                Point(frame.cols - 1, 0),              // haut-droit
+                Point(frame.cols - 1, frame.rows - 1), // bas-droit
+                Point(0, frame.rows - 1)               // bas-gauche
+            };
+        }
+        Mat blur, edges;
+        GaussianBlur(frame, blur, Size(5,5), 1.4);
+        Canny(blur, edges, 100, 200);
+
+        // fermeture : referme les coupures sans trop épaissir les bords
+        Mat kernel = getStructuringElement(MORPH_ELLIPSE, Size(3,3));
+        morphologyEx(edges, edges, MORPH_CLOSE, kernel, Point(-1,-1), 2);
+
+        return edges;
+    }
+
+    bool findLargestContour(const Mat& edges, vector<Point>& largest){
+        vector<vector<Point>> contours;
+        findContours(edges, contours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE);
+
+        //const double minArea          = 0.02 * edges.cols * edges.rows;
+        const double minArea          = 1500;
+        const double ratioA4          = 297.0 / 210.0; // ratio A4
+        const double ratioTol         = 2.0;  // tolérance
+        const double minRectangularity = 0.05; // aire contour / aire rectangle orienté
+
+        double maxArea = 0.0;
+        for (const auto& c : contours) {
+            if (c.size() < 4) continue;
+
+            double area = contourArea(c);
+            if (area < minArea) continue;
+
+            // Rejet si le contour touche le bord de l'image
+            Rect r = boundingRect(c);
+            bool touchesBorder = r.x <= 0 || r.y <= 0 || r.x + r.width >= edges.cols || r.y + r.height >= edges.rows;
+            if (touchesBorder) continue;
+
+            // Ratio et rectangularité, dans le repère de la feuille
+            RotatedRect rr = minAreaRect(c);
+            double w = max(rr.size.width, rr.size.height);
+            double h = min(rr.size.width, rr.size.height);
+            if (h < 1.0) continue;
+
+            if (abs(w / h - ratioA4) > ratioTol) continue;
+            if (area / (w * h) < minRectangularity) continue;
+
+            if (area > maxArea) {
+                maxArea = area;
+                largest = c;
+                prevLargest = largest;
+            }
+        }
         
-        Mat channels[3];
-        split(frame_HSV, channels);
+        if (maxArea > 0.0){
+            feuilletrouvee = true;
+        }
+        else{
+            feuilletrouvee = false;
+            largest = prevLargest;
+            premiereframe = true;
+        }
+        return feuilletrouvee;
+    }
+    vector<Point2f> findCorners(const vector<Point>& largest){
+        vector<Point> approx;
+        approxPolyDP(largest, approx, 0.02 * arcLength(largest, true), true);
 
-        // H et S :
-        Mat mask_H, mask_S, mask_V;
-        
-        inRange(channels[0], 0, 180, mask_H);
-        inRange(channels[1], 0, 80, mask_S);
-        //inRange(channels[2], 200, 255, mask_V);
+        vector<Point2f> pts;
+        if (approx.size() == 4 && isContourConvex(approx)) {
+            for (const Point& p : approx)
+                pts.push_back(Point2f(p));
+        }
+        else {
+            // contour bruité : on garde le rectangle englobant
+            Point2f box[4];
+            minAreaRect(largest).points(box);
+            pts.assign(box, box + 4);
+        }
 
-        // HSV : seuillage automatique Otsu
-        
-        //threshold(channels[0], mask_H, 0, 180, THRESH_BINARY | THRESH_OTSU);
-        //threshold(channels[1], mask_S, 0, 120, THRESH_BINARY | THRESH_OTSU);
-        threshold(channels[2], mask_V, 100, 215, THRESH_BINARY | THRESH_OTSU);
+        // centre des 4 points
+        Point2f c(0, 0);
+        for (const Point2f& p : pts) c += p;
+        c *= 0.25f;
 
-        // Combinaison des trois masques
-        bitwise_and(mask_H, mask_S, frame_threshold);
-        bitwise_and(frame_threshold, mask_V, frame_threshold);    
+        // tri par angle autour du centre : 4 points distincts, toujours le même sens
+        std::sort(pts.begin(), pts.end(), [&c](const Point2f& a, const Point2f& b){
+            return std::atan2(a.y - c.y, a.x - c.x) < std::atan2(b.y - c.y, b.x - c.x);
+        });
+        vector<Point2f> sorted = pts;
 
-        return frame_threshold;
+        if (premiereframe) {
+            // point de départ : le plus petit x+y (haut-gauche)
+            int start = 0;
+            for (int i = 1; i < 4; i++)
+                if (sorted[i].x + sorted[i].y < sorted[start].x + sorted[start].y)
+                    start = i;
+
+            std::rotate(sorted.begin(), sorted.begin() + start, sorted.end());
+            premiereframe = false;
+        }
+        else {
+            // rattachement à la frame précédente
+            int bestShift = 0;
+            double bestCost = 1e18;
+
+            for (int shift = 0; shift < 4; shift++) {
+                double cost = 0;
+                for (int i = 0; i < 4; i++) {
+                    Point2f d = sorted[(i + shift) % 4] - prevCorners[i];
+                    cost += d.x * d.x + d.y * d.y;
+                }
+                if (cost < bestCost) { bestCost = cost; bestShift = shift; }
+            }
+
+            std::rotate(sorted.begin(), sorted.begin() + bestShift, sorted.end());
+        }
+
+        for (int i = 0; i < 4; i++)
+            prevCorners[i] = sorted[i];
+
+        return sorted;
+    }
+    void drawSheet(Mat& frame, const vector<Point2f>& corners){
+        vector<Point> quad(corners.begin(), corners.end());
+        polylines(frame, quad, true, Scalar(0,0,255), 2);
+        for (int i=0; i<4; i++){
+            circle(frame, corners[i], 6, Scalar(0,255,255), FILLED);
+            putText(frame, to_string(i), corners[i] + Point2f(8,-8),FONT_HERSHEY_SIMPLEX, 0.8, Scalar(0,255,255),2);
+        }
     }
 }
 

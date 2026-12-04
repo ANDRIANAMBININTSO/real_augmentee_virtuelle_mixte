@@ -3,6 +3,8 @@
 #include <opencv2/core.hpp>
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc/imgproc.hpp>
+#include <algorithm>
+#include <cmath>
 
 using namespace cv;
 using namespace std;
@@ -16,6 +18,8 @@ namespace detection {
 }
 namespace detection_amelioree{
     Mat segmentSheet(const Mat& frame);
+    bool findLargestContour(const Mat& edges, vector<Point>& largest);
+    vector<Point2f> findCorners(const vector<Point>& largest);
 }
 
 #endif

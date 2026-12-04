@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(main)
+project(main1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,17 +11,18 @@ find_package(OpenCV REQUIRED)
 
 
 
-add_executable(main 
+add_executable(main1 
     src/detection.cpp
     src/video.cpp
-    src/main.cpp
+    src/shader.cpp
+    src/main1.cpp
 )
 
-target_include_directories(main PRIVATE
+target_include_directories(main1 PRIVATE
     ${CMAKE_SOURCE_DIR}/src/
     ${OpenCV_INCLUDE_DIRS}
 )
-target_link_libraries(main glfw)
-target_link_libraries(main OpenGL::GL)
-target_link_libraries(main GLEW::GLEW)
-target_link_libraries(main ${OpenCV_LIBS})
+target_link_libraries(main1 glfw)
+target_link_libraries(main1 OpenGL::GL)
+target_link_libraries(main1 GLEW::GLEW)
+target_link_libraries(main1 ${OpenCV_LIBS})
