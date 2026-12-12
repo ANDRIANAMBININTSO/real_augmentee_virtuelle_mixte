@@ -10,6 +10,51 @@
 using namespace cv;
 using namespace std;
 
+
+
+void Labyrinth::createGrid(){
+  for (int r=0; r<ROW; r++) {
+    for (int c=0; r<COL; r++){
+      if (r==0 || r==ROW-1 || c==0 || c==COL-1 || c%2==0) {
+        // on met un mur
+        grid[r][c].valeur = 1;
+      }
+    }
+  }
+}
+
+void Labyrinth::printGrid(){
+  
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /*
 Labyrinth::Labyrinth(int rows, int columns, std::vector<Cell> grid) :  10, 5, {
   if (!Labyrinthe)
@@ -17,6 +62,7 @@ Labyrinth::Labyrinth(int rows, int columns, std::vector<Cell> grid) :  10, 5, {
 }
 */
 
+/*
 void Labyrinth::createPolygon(const Mat& frame, const Mat& rvec, const Mat& tvec, const Mat& cameraMatrix, const Mat& distCoeffs, vector<Point3f> virtualPoints, Scalar color) {
 
     vector<Point2f> pixel;
@@ -53,7 +99,7 @@ void Labyrinth::createGrid(){
     }
 }
 
-/*
+
 std::vector<cv::Point3f> Labyrinth::drawGrid(Labyrinth lab){
   // calcul de la taille des cellules pour pouvoir les dessiner
   float colSize = lab.longueurF / cols; 
@@ -70,7 +116,7 @@ std::vector<cv::Point3f> Labyrinth::drawGrid(Labyrinth lab){
   }
   return cellWalls;
 }
-*/
+
 
 void Labyrinth::drawOutline(cv::Mat virtualFrame, cv::Mat rvec, cv::Mat tvec, cv::Mat cameraMatrix, cv::Mat distCoeffs) {
   for(vector<cv::Point3f> w : outline) {
@@ -161,3 +207,4 @@ void Labyrinth::generateLabyrinth(Cell c) {
     }
   }
 }
+*/

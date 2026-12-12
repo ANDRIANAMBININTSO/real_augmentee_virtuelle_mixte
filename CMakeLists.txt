@@ -8,6 +8,7 @@ find_package(glfw3 3.3 REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(GLEW REQUIRED)
 find_package(OpenCV REQUIRED)
+find_package(glm REQUIRED)
 
 
 
@@ -26,3 +27,4 @@ target_link_libraries(main1 glfw)
 target_link_libraries(main1 OpenGL::GL)
 target_link_libraries(main1 GLEW::GLEW)
 target_link_libraries(main1 ${OpenCV_LIBS})
+target_link_libraries(main1 glm::glm)

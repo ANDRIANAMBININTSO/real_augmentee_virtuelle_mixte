@@ -4,17 +4,25 @@
 #include <cmath>
 #include <opencv2/calib3d.hpp>
 
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
 #include "detection.hpp"
 #include "video.hpp"
 #include "shader.h"
 
 
 using namespace cv;
+
 void processInput(GLFWwindow *window);
 unsigned int createTexture();
 void drawImage(GLFWwindow* w, unsigned int texture, const Mat& frame, unsigned int VAO, Shader &ourShader);
-void traiter(Mat& frame, Mat& binary);
+vector<Point2f> traiter(Mat& frame, Mat& binary);
+void drawAxes(const Mat& frame, const vector<Point2f>& corners, const Mat& distCoeffs, const Mat& cameraMatrix, const vector<Point3f>& virtualPoints,  Mat& rvec, Mat& tvec);
+void buildMVP(Mat& view, Mat& model, Mat& projection, const Mat& cameraMatrix, const Mat& rvec, const Mat& tvec, int w, int h, float n, float f);
 
+/*
 float QUAD[] = 
 {
     // triangle 1         // texCord
@@ -23,6 +31,37 @@ float QUAD[] =
      1.0f,  1.0f, 0.0f,   1.0f, 1.0f, // top right
     -1.0f,  1.0f, 0.0f,   0.0f, 1.0f  // top left
 };
+unsigned int indices[] = 
+{
+    0, 1, 2, // first triangle
+    0, 2, 3  // second triangle
+};
+*/
+float virtualPlan[] = 
+    {
+        // triangle 1              // texCord
+        -148.5f,  105.f,  0.0f,    0.0f, 0.0f, // bottom left
+         148.5f,  105.f,  0.0f,    0.0f, 0.0f, // bottom right
+         148.5f, -105.f,  0.0f,    0.0f, 0.0f, // top right
+        -148.5f, -105.f,  0.0f,    0.0f, 0.0f  // top left
+    };
+
+vector<Point3f> virtualPoints = 
+    {
+        // triangle 1              
+        {-148.5f,  105.f,  0.0f},
+        {148.5f,  105.f,  0.0f},
+        {148.5f, -105.f,  0.0f},    
+        {-148.5f, -105.f,  0.0f}   
+    };
+
+float QUAD[] = {
+    -1.0f, -1.0f, 0.0f,   0.0f, 0.0f, // bottom left
+     1.0f, -1.0f, 0.0f,   1.0f, 0.0f, // bottom right
+     1.0f,  1.0f, 0.0f,   1.0f, 1.0f, // top right
+    -1.0f,  1.0f, 0.0f,   0.0f, 1.0f  // top left
+};
+
 unsigned int indices[] = 
 {
     0, 1, 2, // first triangle
@@ -56,7 +95,7 @@ int main(int argc, char* argv[])
     }
     glfwMakeContextCurrent(Camera);
 
-    if(!glewInit())
+    if(glewInit())
     {
         std::cout << "Failed to initialize GLEW" << std::endl;
         return -1;
@@ -98,7 +137,7 @@ int main(int argc, char* argv[])
     glBindVertexArray(VAO1);
 
     glBindBuffer(GL_ARRAY_BUFFER, VBO1);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(QUAD), QUAD, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(virtualPlan), virtualPlan, GL_STATIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO1);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
@@ -111,7 +150,7 @@ int main(int argc, char* argv[])
     glEnableVertexAttribArray(1);
     unsigned int texture1 = createTexture();
 
-    Video video(3);
+    Video video("../input/input.mp4");
     double fps = video.fps();
     std::cout << "Frames per seconds : " << fps << std::endl;
 
@@ -119,6 +158,9 @@ int main(int argc, char* argv[])
     double currentTime;
     double dureeFrame = 1.0/fps;
     Mat frame, binary, frame1;
+
+    //variables pour le changement de coordonnées 
+    Mat distCoeffs = Mat::zeros(4, 1, CV_64F);
     
 
     while (!glfwWindowShouldClose(Camera) && !glfwWindowShouldClose(Game))
@@ -139,8 +181,36 @@ int main(int argc, char* argv[])
             break;
         }
         lastFrameTime += dureeFrame;
-        traiter(frame, binary);
+
+        // definition de tout le bordel pour mvp
+        vector<Point2f> corners = traiter(frame, binary);
+        Mat rvec, tvec;
+        Mat model, view, projection;
+        int w = frame.cols;
+        int h = frame.rows;
+        float n = 1.0;
+        float f = 5000.0;
+        Mat cameraMatrix = (Mat_<double>(3,3) <<
+                    frame.cols, 0, frame.cols / 2.0,
+                    0, frame.cols, frame.rows / 2.0,
+                    0, 0, 1);
+
+
+
+
+        drawAxes(frame, corners, distCoeffs, cameraMatrix, virtualPoints, rvec, tvec);
+        model = Mat::eye(4, 4, CV_32F);
+        view = Mat::eye(4, 4, CV_32F);
+        projection = Mat::eye(4, 4, CV_32F);
         drawImage(Camera, texture, frame, VAO, ourShader);
+        GLint currentProgramID0;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &currentProgramID0);
+        GLint locModel0 = glGetUniformLocation(currentProgramID0, "model");
+        GLint locView0 = glGetUniformLocation(currentProgramID0, "view");
+        GLint locProjection0 = glGetUniformLocation(currentProgramID0, "projection");
+        glUniformMatrix4fv(locModel0, 1, GL_TRUE, model.ptr<float>());
+        glUniformMatrix4fv(locView0, 1, GL_TRUE, view.ptr<float>());
+        glUniformMatrix4fv(locProjection0, 1, GL_TRUE, projection.ptr<float>());
 
 
         // glfw: swap buffers and poll IO events
@@ -157,7 +227,32 @@ int main(int argc, char* argv[])
         // ------
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
-        drawImage(Game, texture1, binary, VAO1, ourShader1);
+        //cout << "corner size :" << corners.size() << endl; 
+        //cout << "tvec size :" << tvec.size() << endl;
+        //cout << "rvec size :" << rvec.size() << endl;
+        buildMVP(view, model, projection, cameraMatrix, rvec, tvec, w, h, n, f);
+
+
+        glBindTexture(GL_TEXTURE_2D, texture1);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, frame.cols, frame.rows, 0, GL_BGR, GL_UNSIGNED_BYTE, frame.data);
+
+        // render container
+        ourShader1.use();
+        GLint currentProgramID;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &currentProgramID);
+        GLint locModel = glGetUniformLocation(currentProgramID, "model");
+        GLint locView = glGetUniformLocation(currentProgramID, "view");
+        GLint locProjection = glGetUniformLocation(currentProgramID, "projection");
+        //cout << "loc matrice : " << locModel << endl;
+        //cout << "loc matrice : " << locView << endl;
+        //cout << "loc matrice : " << locProjection << endl;
+        glUniformMatrix4fv(locModel, 1, GL_TRUE, model.ptr<float>());
+        glUniformMatrix4fv(locView, 1, GL_TRUE, view.ptr<float>());
+        glUniformMatrix4fv(locProjection, 1, GL_TRUE, projection.ptr<float>());
+        glBindVertexArray(VAO1);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        //drawImage(Game, texture1, binary, VAO1, ourShader1);
 
         // glfw: swap buffers and poll IO events
         // -------------------------------------
@@ -208,7 +303,7 @@ void drawImage(GLFWwindow* w, unsigned int texture, const Mat& frame, unsigned i
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 }
-void traiter(Mat& frame, Mat& binary)
+vector<Point2f> traiter(Mat& frame, Mat& binary)
 {
     binary = detection_amelioree::segmentSheet(frame);
     vector<Point> largest;
@@ -216,5 +311,64 @@ void traiter(Mat& frame, Mat& binary)
     
     vector<Point2f> corners = detection_amelioree::findCorners(largest);
     detection::drawSheet(frame, corners);
-    
+
+    return corners;
+
+}
+
+void drawAxes(const Mat& frame, const vector<Point2f>& corners, const Mat& distCoeffs, const Mat& cameraMatrix, const vector<Point3f>& virtualPoints,  Mat& rvec, Mat& tvec){
+
+    float virtualPlan[] = 
+    {
+        // triangle 1              // texCord
+        -148.5f,  105.f,  0.0f,    0.0f, 0.0f, // bottom left
+         148.5f,  105.f,  0.0f,    1.0f, 0.0f, // bottom right
+         148.5f, -105.f,  0.0f,    1.0f, 1.0f, // top right
+        -148.5f, -105.f,  0.0f,    0.0f, 1.0f  // top left
+    };
+
+    double f = frame.cols;
+    solvePnP(virtualPoints, corners, cameraMatrix, distCoeffs, rvec, tvec);
+    drawFrameAxes(frame, cameraMatrix, distCoeffs, rvec, tvec, 100.f);
+    //glBindBuffer(GL_ARRAY_BUFFER, VBO1);
+    //glBufferData(GL_ARRAY_BUFFER, sizeof(virtualPlan), virtualPlan, GL_STATIC_DRAW); 
+}
+
+void buildMVP(Mat& view, Mat& model, Mat& projection, const Mat& cameraMatrix, const Mat& rvec, const Mat& tvec, int w, int h, float n, float f) {
+        Mat R, t;
+        // model = identité
+        model = Mat::eye(4, 4, CV_32F);
+        //cout << "taille rvec : " << rvec.size() << endl;
+        // conversion des vecteurs rvec et tvec en matrices
+        Rodrigues(rvec, R);
+        R.convertTo(R, CV_32F);
+        tvec.convertTo(t, CV_32F);
+
+        //cout << R.size() << endl;
+
+        // on construit la matrice view 
+        try{
+            view = Mat::eye(4, 4, CV_32F);
+            R.copyTo(view(Rect(0, 0, 3, 3)));
+            t.copyTo(view(Rect(3, 0, 1, 3)));     
+        } catch (const exception& e) {
+            cerr << "Impossible de construire la matrice View : " << e.what() << endl;
+        }
+        // OpenCV : y vers le bas et z vers l'avant, OpenGL : y vers le haut et z vers l'arrière
+        // on doit donc inverser les lignes y et z de view
+        view.row(1) *= -1;
+        view.row(2) *= -1;
+
+        // on construit la matrice projection
+        float fx = cameraMatrix.at<double>(0,0), fy = cameraMatrix.at<double>(1,1);
+        float cx = cameraMatrix.at<double>(0,2), cy = cameraMatrix.at<double>(1,2);
+
+        projection = Mat::zeros(4, 4, CV_32F);
+        projection.at<float>(0,0) = 2*fx / w;
+        projection.at<float>(0,2) = 1 - 2*cx / w;
+        projection.at<float>(1,1) = 2*fy / h;
+        projection.at<float>(1,2) = 2*cy / h - 1;
+        projection.at<float>(2,2) = -(f + n) / (f - n);
+        projection.at<float>(2,3) = -2*f*n / (f - n);
+        projection.at<float>(3,2) = -1.0f;
 }

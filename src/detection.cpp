@@ -65,6 +65,7 @@ namespace detection {
         }
         return maxArea > 0.0;
     }
+    
     void drawSheet(Mat& frame, const vector<Point2f>& corners){
         vector<Point> quad(corners.begin(), corners.end());
         polylines(frame, quad, true, Scalar(0,0,255), 2);
