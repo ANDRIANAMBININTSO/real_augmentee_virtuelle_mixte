@@ -16,6 +16,7 @@ add_executable(main1
     src/detection.cpp
     src/video.cpp
     src/shader.cpp
+    src/labyrinth.cpp
     src/main1.cpp
 )
 

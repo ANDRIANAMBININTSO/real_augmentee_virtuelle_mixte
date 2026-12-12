@@ -9,15 +9,20 @@ using namespace std;
 
 // variables globales
 // doivent être impaires
-int ROW = 11;
-int COL = 7;
+static int ROW = 11;
+static int COL = 7;
+// constantes longueur, largeur de la feuille 
+static int SHEET_LENGHT = 297;
+static int SHEET_WIDTH = 210;
+static float COL_SIZE = SHEET_LENGHT / COL; 
+static float ROW_SIZE = SHEET_WIDTH / ROW;
 
 
 
 
 struct Cell {
     // détermine si il y a un mu (1) ou non (0)
-    bool valeur;
+    bool valeur = 0;
     int row;
     int col;
     bool isVisited = 0;
@@ -29,14 +34,13 @@ class Labyrinth{
 public:
     // constructeurs
     explicit Labyrinth(){};
-    explicit Labyrinth(int longueurF, int largeurF, vector<vector<Cell>> grid) : 
-        longueurF(longueurF), largeurF(largeurF), grid(ROW, vector<Cell>(COL)) {};
+    explicit Labyrinth(vector<vector<Cell>> grid) : grid(ROW, vector<Cell>(COL)) {};
 
     //explicit Labyrinth(int r, int c, int longueurF, int largeurF) : r(r), c(c), longueurF(longueurF), largeurF(largeurF){};
     //explicit Labyrinth(int rows, int cols, std::vector<int>dimFeuille);
 
     void createGrid();
-    void printGrid();
+    void printGrid(vector<float>& WALL, vector<unsigned int>& indices);
     //std::vector<cv::Point3f> drawGrid(Labyrinth lab);
     //void createPolygon(const Mat& frame, const Mat& rvec, const Mat& tvec, const Mat& cameraMatrix, const Mat& distCoeffs, vector<Point3f> virtualPoints, Scalar color);
     //void drawOutline(Mat virtualFrame, Mat rvec, Mat tvec, Mat cameraMatrix, Mat distCoeffs);
@@ -46,10 +50,6 @@ public:
 
 
 private:
-    // constantes longueur, largeur de la feuille 
-    int longueurF, largeurF;
-    float colSize = longueurF / COL; 
-    float rowSize = largeurF / ROW;
     vector<vector<Cell>> grid;
     //vector<vector<Cell>> outline;
 };

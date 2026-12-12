@@ -11,6 +11,7 @@
 #include "detection.hpp"
 #include "video.hpp"
 #include "shader.h"
+#include "labyrinth.hpp"
 
 
 using namespace cv;
@@ -39,20 +40,20 @@ unsigned int indices[] =
 */
 float virtualPlan[] = 
     {
-        // triangle 1              // texCord
-        -148.5f,  105.f,  0.0f,    0.0f, 0.0f, // bottom left
-         148.5f,  105.f,  0.0f,    0.0f, 0.0f, // bottom right
-         148.5f, -105.f,  0.0f,    0.0f, 0.0f, // top right
-        -148.5f, -105.f,  0.0f,    0.0f, 0.0f  // top left
+        // vertices                // texCord
+        0.0f, 0.0f,  0.0f,    0.0f, 0.0f, 
+        297.f, 0.0f,  0.0f,    0.0f, 0.0f, 
+        297.f, 205.f,  0.0f,    0.0f, 0.0f, 
+        0.0f, 205.f,  0.0f,    0.0f, 0.0f  
     };
 
 vector<Point3f> virtualPoints = 
     {
         // triangle 1              
-        {-148.5f,  105.f,  0.0f},
-        {148.5f,  105.f,  0.0f},
-        {148.5f, -105.f,  0.0f},    
-        {-148.5f, -105.f,  0.0f}   
+        {0.0f,  0.0f,  0.0f},
+        {297.f,  0.0f,  0.0f},
+        {297.f, 205.f,  0.0f},    
+        {0.0f, 205.f,  0.0f}   
     };
 
 float QUAD[] = {
@@ -62,12 +63,18 @@ float QUAD[] = {
     -1.0f,  1.0f, 0.0f,   0.0f, 1.0f  // top left
 };
 
+// pour les murs
+// gros vecteurs contenant tous les points de tous les murs 
+std::vector<float> WALL;
+
+
 unsigned int indices[] = 
 {
     0, 1, 2, // first triangle
     0, 2, 3  // second triangle
 };
 
+vector<unsigned int> indexes;
 
 int main(int argc, char* argv[])
 {
@@ -124,11 +131,12 @@ int main(int argc, char* argv[])
     glEnableVertexAttribArray(1);
     unsigned int texture = createTexture();
 
+
+    // FENETRE GAME
     glfwMakeContextCurrent(Game);
-
-
     Shader ourShader1("../src/vertexShader.vs", "../src/fragmentShader.fs");
 
+    // plan virtuel
     unsigned int VBO1, VAO1, EBO1;
     glGenVertexArrays(1, &VAO1);
     glGenBuffers(1, &VBO1);
@@ -150,6 +158,38 @@ int main(int argc, char* argv[])
     glEnableVertexAttribArray(1);
     unsigned int texture1 = createTexture();
 
+
+    // murs 
+ 
+    vector<vector<Cell>> grid;
+    Labyrinth lab(grid);
+    lab.createGrid();
+    lab.printGrid(WALL, indexes);
+
+    unsigned int WALL_VBO, WALL_VAO, WALL_EBO;
+    glGenVertexArrays(1, &WALL_VAO);
+    glGenBuffers(1, &WALL_VBO);
+    glGenBuffers(1, &WALL_EBO);
+
+    glBindVertexArray(WALL_VAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, WALL_VBO);
+    glBufferData(GL_ARRAY_BUFFER, WALL.size() * sizeof(float), WALL.data(), GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, WALL_EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indexes.size() * sizeof(unsigned int), indexes.data(), GL_STATIC_DRAW);
+
+    // position attribute
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    // texture coord attribute
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    unsigned int wall_texture = createTexture();
+
+
+
+    // autres
     Video video("../input/input.mp4");
     double fps = video.fps();
     std::cout << "Frames per seconds : " << fps << std::endl;
@@ -227,12 +267,9 @@ int main(int argc, char* argv[])
         // ------
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
-        //cout << "corner size :" << corners.size() << endl; 
-        //cout << "tvec size :" << tvec.size() << endl;
-        //cout << "rvec size :" << rvec.size() << endl;
+
+        // pour le plan virtuel
         buildMVP(view, model, projection, cameraMatrix, rvec, tvec, w, h, n, f);
-
-
         glBindTexture(GL_TEXTURE_2D, texture1);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, frame.cols, frame.rows, 0, GL_BGR, GL_UNSIGNED_BYTE, frame.data);
 
@@ -252,7 +289,17 @@ int main(int argc, char* argv[])
         glBindVertexArray(VAO1);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
-        //drawImage(Game, texture1, binary, VAO1, ourShader1);
+
+
+        // pour les murs du labyrinthe 
+        // on refait pas build MVP car on utilise les meme (l'orientation des murs est la meme que le plan)
+        glBindTexture(GL_TEXTURE_2D, wall_texture);
+        glUniformMatrix4fv(locModel, 1, GL_TRUE, model.ptr<float>());
+        glUniformMatrix4fv(locView, 1, GL_TRUE, view.ptr<float>());
+        glUniformMatrix4fv(locProjection, 1, GL_TRUE, projection.ptr<float>());
+        glBindVertexArray(WALL_VAO);
+        glDrawElements(GL_TRIANGLES, indexes.size(), GL_UNSIGNED_INT, 0);
+
 
         // glfw: swap buffers and poll IO events
         // -------------------------------------
@@ -268,6 +315,16 @@ int main(int argc, char* argv[])
     glfwTerminate();
     return 0;
 }
+
+
+
+
+
+
+
+
+
+
 void processInput(GLFWwindow* window)
 {
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)

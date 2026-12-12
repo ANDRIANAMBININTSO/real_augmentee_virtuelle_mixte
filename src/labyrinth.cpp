@@ -14,17 +14,47 @@ using namespace std;
 
 void Labyrinth::createGrid(){
   for (int r=0; r<ROW; r++) {
-    for (int c=0; r<COL; r++){
-      if (r==0 || r==ROW-1 || c==0 || c==COL-1 || c%2==0) {
+    for (int c=0; c<COL; c++){
+      Cell cell;
+      grid[r][c] = cell;
+      if (r==0 || r==ROW-1 || c==0 || c==COL-1 || c%2==0 || r%2 == 0) {
         // on met un mur
         grid[r][c].valeur = 1;
+      }
+      else {
+        grid[r][c].valeur = 0;
       }
     }
   }
 }
 
-void Labyrinth::printGrid(){
-  
+void Labyrinth::printGrid(vector<float>& WALL, vector<unsigned int>& indices){
+
+  for (int r=0; r<ROW; r++) {
+    for (int c=0; c<COL; c++){
+      // si c'est un mur, on le dessine
+      if (grid[r][c].valeur == 1) {
+        // on check combien d'indices sont présents
+        unsigned int vertices = WALL.size() / 5;
+        WALL.insert(WALL.end(),
+          {
+            static_cast<float>(c * COL_SIZE),  static_cast<float>(r * ROW_SIZE),  0.0f,             0.0f, 0.0f, // bottom left
+            static_cast<float>((c+1) * COL_SIZE),  static_cast<float>(r * ROW_SIZE),  0.0f,         1.0f, 0.0f, // bottom right
+            static_cast<float>((c+1) * COL_SIZE),  static_cast<float>((r+1) * ROW_SIZE),  0.0f,     1.0f, 1.0f, // top right
+            static_cast<float>(c * COL_SIZE),  static_cast<float>((r+1) * ROW_SIZE), 0.0f,          0.0f, 1.0f  // top left
+          });  
+        indices.insert(indices.end(),
+          {
+            0 + vertices,
+            1 + vertices,
+            2 + vertices,
+            0 + vertices,
+            2 + vertices,
+            3 + vertices
+          });
+      }
+    }
+  }
 }
 
 
