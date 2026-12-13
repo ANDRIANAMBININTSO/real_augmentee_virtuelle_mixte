@@ -161,9 +161,17 @@ int main(int argc, char* argv[])
 
     // murs 
  
-    vector<vector<Cell>> grid;
-    Labyrinth lab(grid);
+
+    Labyrinth lab;
     lab.createGrid();
+    //cout << "allo" <<endl;
+    Cell c = lab.getFirstCell();
+    //cout << c.valeur << endl;
+    //cout << c.neighbors.size() << endl;
+    //cout << c.neighbors[0]->row << c.neighbors[0]->col << endl;
+    //cout << c.neighbors[1]->row << c.neighbors[1]->col << endl;
+    lab.generateLabyrinth(c);
+    //cout << "allo 1" <<endl;
     lab.printGrid(WALL, indexes);
 
     unsigned int WALL_VBO, WALL_VAO, WALL_EBO;
