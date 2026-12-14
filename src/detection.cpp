@@ -65,7 +65,6 @@ namespace detection {
         }
         return maxArea > 0.0;
     }
-    
     void drawSheet(Mat& frame, const vector<Point2f>& corners){
         vector<Point> quad(corners.begin(), corners.end());
         polylines(frame, quad, true, Scalar(0,0,255), 2);
@@ -106,10 +105,10 @@ namespace detection_amelioree{
         vector<vector<Point>> contours;
         findContours(edges, contours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE);
 
-        //const double minArea          = 0.02 * edges.cols * edges.rows;
-        const double minArea          = 1500;
+        const double minArea          = 0.02 * edges.cols * edges.rows;
+        const double maximumArea          = 0.65 * 800 * 600;
         const double ratioA4          = 297.0 / 210.0; // ratio A4
-        const double ratioTol         = 2.0;  // tolérance
+        const double ratioTol         = 1.0;  // tolérance
         const double minRectangularity = 0.05; // aire contour / aire rectangle orienté
 
         double maxArea = 0.0;
@@ -118,7 +117,7 @@ namespace detection_amelioree{
 
             double area = contourArea(c);
             if (area < minArea) continue;
-
+            if (area > maximumArea) continue;
             // Rejet si le contour touche le bord de l'image
             Rect r = boundingRect(c);
             bool touchesBorder = r.x <= 0 || r.y <= 0 || r.x + r.width >= edges.cols || r.y + r.height >= edges.rows;
@@ -131,7 +130,7 @@ namespace detection_amelioree{
             if (h < 1.0) continue;
 
             if (abs(w / h - ratioA4) > ratioTol) continue;
-            if (area / (w * h) < minRectangularity) continue;
+            //if (area / (w * h) < minRectangularity) continue;
 
             if (area > maxArea) {
                 maxArea = area;
@@ -218,4 +217,3 @@ namespace detection_amelioree{
         }
     }
 }
-

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <opencv2/calib3d.hpp>
 
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -75,6 +76,12 @@ unsigned int indices[] =
 };
 
 vector<unsigned int> indexes;
+
+
+
+
+
+
 
 int main(int argc, char* argv[])
 {
