@@ -8,14 +8,21 @@ using namespace std;
 
 
 // variables globales
-// doivent être impaires : 23 / 37 pas mal
-static int ROW = 23;
-static int COL = 37;
+// niveau 1  : 11 / 19
+// niveau 2 : 17 / 25
+// niveau 3 : 25 / 39
+
+static int ROW = 25;
+static int COL = 39;
+
 // constantes longueur, largeur de la feuille 
 static int SHEET_LENGHT = 297;
 static int SHEET_WIDTH = 210;
 static float COL_SIZE = SHEET_LENGHT / COL; 
 static float ROW_SIZE = SHEET_WIDTH / ROW;
+
+static float COL_SIZE_GOOD = static_cast<float>(SHEET_LENGHT) / COL;
+static float ROW_SIZE_GOOD = static_cast<float>(SHEET_WIDTH) / ROW;
 
 
 

@@ -41,6 +41,10 @@ void Labyrinth::createGrid(){
       //cout << "row : " << cell.row << " col : " << cell.col << " taille voisin : " << cell.neighbors.size() << endl;
     }
   }
+  // entree 
+  grid[1][0].valeur = 0;
+  // sortie
+  grid[ROW-2][COL-1].valeur = 0;
 }
 
 void Labyrinth::printGrid(vector<float>& WALL, vector<unsigned int>& indices){
@@ -50,23 +54,64 @@ void Labyrinth::printGrid(vector<float>& WALL, vector<unsigned int>& indices){
       // si c'est un mur, on le dessine
       if (grid[r][c].valeur == 1) {
         // on check combien d'indices sont présents
-        unsigned int vertices = WALL.size() / 5;
+        unsigned int totalVertices = WALL.size() / 5;
         WALL.insert(WALL.end(),
           {
-            static_cast<float>(c * COL_SIZE),  static_cast<float>(r * ROW_SIZE),  0.0f,             0.0f, 0.0f, // bottom left
-            static_cast<float>((c+1) * COL_SIZE),  static_cast<float>(r * ROW_SIZE),  0.0f,         1.0f, 0.0f, // bottom right
-            static_cast<float>((c+1) * COL_SIZE),  static_cast<float>((r+1) * ROW_SIZE),  0.0f,     1.0f, 1.0f, // top right
-            static_cast<float>(c * COL_SIZE),  static_cast<float>((r+1) * ROW_SIZE), 0.0f,          0.0f, 1.0f  // top left
+            static_cast<float>(c * COL_SIZE_GOOD),  static_cast<float>(r * ROW_SIZE_GOOD),  0.0f,             0.0f, 0.0f, 
+            static_cast<float>((c+1) * COL_SIZE_GOOD),  static_cast<float>(r * ROW_SIZE_GOOD),  0.0f,         1.0f, 0.0f, 
+            static_cast<float>((c+1) * COL_SIZE_GOOD),  static_cast<float>((r+1) * ROW_SIZE_GOOD),  0.0f,     1.0f, 1.0f, 
+            static_cast<float>(c * COL_SIZE_GOOD),  static_cast<float>((r+1) * ROW_SIZE_GOOD), 0.0f,          0.0f, 1.0f, 
+            
+            static_cast<float>(c * COL_SIZE_GOOD),  static_cast<float>(r * ROW_SIZE_GOOD),  -10.0f,             0.0f, 0.0f, 
+            static_cast<float>((c+1) * COL_SIZE_GOOD),  static_cast<float>(r * ROW_SIZE_GOOD),  -10.0f,         1.0f, 0.0f, 
+            static_cast<float>((c+1) * COL_SIZE_GOOD),  static_cast<float>((r+1) * ROW_SIZE_GOOD),  -10.0f,     1.0f, 1.0f, 
+            static_cast<float>(c * COL_SIZE_GOOD),  static_cast<float>((r+1) * ROW_SIZE_GOOD), -10.0f,          0.0f, 1.0f 
+
           });  
         indices.insert(indices.end(),
-          {
-            0 + vertices,
-            1 + vertices,
-            2 + vertices,
-            0 + vertices,
-            2 + vertices,
-            3 + vertices
-          });
+        {
+          0 + totalVertices,
+          1 + totalVertices,
+          2 + totalVertices,
+          0 + totalVertices,
+          3 + totalVertices,
+          2 + totalVertices,
+
+          4 + totalVertices,
+          5 + totalVertices,
+          6 + totalVertices,
+          4 + totalVertices,
+          7 + totalVertices,
+          6 + totalVertices,
+
+          1 + totalVertices,
+          5 + totalVertices,
+          6 + totalVertices,
+          1 + totalVertices,
+          2 + totalVertices,
+          6 + totalVertices,
+
+          0 + totalVertices,
+          4 + totalVertices,
+          7 + totalVertices,
+          0 + totalVertices,
+          3 + totalVertices,
+          7 + totalVertices,
+
+          0 + totalVertices,
+          4 + totalVertices,
+          5 + totalVertices,
+          0 + totalVertices,
+          1 + totalVertices,
+          5 + totalVertices,
+
+          3 + totalVertices,
+          7 + totalVertices,
+          6 + totalVertices,
+          3 + totalVertices,
+          2 + totalVertices,
+          6 + totalVertices
+        });
       }
     }
   }
@@ -106,8 +151,8 @@ void Labyrinth::generateLabyrinth(Cell& c) {
       if (randomNeigh->col == c.col-2) {grid[c.row][c.col-1].valeur = 0;}
 
       // on passe au voisin suivant
-      cout << "row : " << randomNeigh->row << endl;
-      cout << "col : " << randomNeigh->col << endl;
+      //cout << "row : " << randomNeigh->row << endl;
+      //cout << "col : " << randomNeigh->col << endl;
       generateLabyrinth(*randomNeigh);
     }
   }
