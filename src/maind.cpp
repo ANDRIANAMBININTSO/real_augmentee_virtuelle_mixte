@@ -26,18 +26,11 @@ int main(int argc, char* argv[])
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* Camera = glfwCreateWindow(windowWidth, windowHeigth, "Camera", NULL, NULL);
-
-    if (Camera == NULL)
-    {
-        std::cout << "Failed to create GLFW windows" << std::endl;
-        glfwTerminate();
+    if (!glfwInit())
         return -1;
-    }
 
-    GLFWwindow* Game = glfwCreateWindow(windowWidth, windowHeigth, "Game", NULL, NULL);
-
-    if (Game == NULL)
+    GLFWwindow* Camera = glfwCreateWindow(windowWidth, windowHeigth, "Camera", nullptr, nullptr);
+    if (Camera == nullptr)
     {
         std::cout << "Failed to create GLFW windows" << std::endl;
         glfwTerminate();
@@ -45,81 +38,41 @@ int main(int argc, char* argv[])
     }
     glfwMakeContextCurrent(Camera);
 
-    if(glewInit())
+    GLenum glewStatus = glewInit();
+    if (glewStatus)
     {
         std::cout << "Failed to initialize GLEW" << std::endl;
+        glfwTerminate();
         return -1;
     }
 
-
-
+    glEnable(GL_DEPTH_TEST);
+    
     Shader ourShader("../src/shaders/VS_camera.vs", "../src/shaders/FS_camera.fs");
-    Mesh window = createMesh(QUAD, sizeof(QUAD), indices, sizeof(indices));
-    unsigned int texture = createTextureCamera();
-
-/*
-    Shader ourShader("../src/shaders/VS_camera.vs", "../src/shaders/FS_camera.fs");
-    unsigned int VBO, VAO, EBO;
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO);
-
-    glBindVertexArray(VAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(QUAD), QUAD, GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    // texture coord attribute
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-    unsigned int texture = createTextureCamera();
-*/
-    glfwMakeContextCurrent(Game);
-
+    Mesh window = createMesh(QUAD, sizeof(QUAD), indices, sizeof(indices), 0);
+    unsigned int windowTexture = createTextureCamera();
 
     Shader ourShader1("../src/shaders/VS_game.vs", "../src/shaders/FS_game.fs");
-    Mesh virtualPlan = createMesh(SOL, sizeof(SOL), indices, sizeof(indices));
-    unsigned int texture1 = createTextureGame(groundTexPath);
+    Mesh floor = createMesh(SOL, sizeof(SOL), indices, sizeof(indices), 0);
+    unsigned int floorTexture = createTextureGame(groundTexPath);
 
-    /*
-    unsigned int VBO1, VAO1, EBO1;
-    glGenVertexArrays(1, &VAO1);
-    glGenBuffers(1, &VBO1);
-    glGenBuffers(1, &EBO1);
-
-    glBindVertexArray(VAO1);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO1);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(SOL), SOL, GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO1);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    // texture coord attribute
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-    unsigned int texture1 = createTextureGame(path);
-*/
-    //Video video(1);
+    // Telephone Danih
+    //Video video(3);
+    // input video
     Video video("../input/input.mp4");
+
     double fps = video.fps();
+    if (fps <= 0.0)
+        fps = 30.0;
     std::cout << "Frames per seconds : " << fps << std::endl;
-    double lastFrameTime = 0;
-    double currentTime;
-    float now, lastTime = 0;
-    double dureeFrame = 1.0/fps;
+    float lastTime = (float)glfwGetTime();
+    //double lastFrameTime = 0;
+    //double currentTime;
+    //float now, lastTime = 0;
+    //double dureeFrame = 1.0/fps;
     Mat frame, binary, frame1;
     
-    /*Cercle*/
+    //Balle
     int stacks = 24;
     int slices = 32;
     std::vector<float> vert;
@@ -127,153 +80,89 @@ int main(int argc, char* argv[])
 
     sphere sphere(BALL_RADIUS, stacks, slices, vert, idx);
 
-    //Mesh circle = createMesh(vert.data(), vert.size()*sizeof(float), idx.data(), idx.size()*sizeof(unsigned int));
-    //unsigned int texture2 = createTextureGame(balltexPath);
+    Mesh circle = createMesh(
+        vert.data(),
+        vert.size() * sizeof(float),
+        idx.data(),
+        idx.size() * sizeof(unsigned int),
+        1
+    );
+    unsigned int circleTexture = createTextureGame(balltexPath);
 
-
-    unsigned int VBO2, VAO2, EBO2;
-    glGenVertexArrays(1, &VAO2);
-    glGenBuffers(1, &VBO2);
-    glGenBuffers(1, &EBO2);
-
-    glBindVertexArray(VAO2);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO2);
-    glBufferData(GL_ARRAY_BUFFER, vert.size()*sizeof(float), vert.data(), GL_DYNAMIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO2);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, idx.size()*sizeof(unsigned int), idx.data(), GL_DYNAMIC_DRAW);
-
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    // texture coord attribute
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-
-    unsigned int texture2 = createTextureGame(balltexPath);
-
-
-/*
-    Labyrinthe
-    std::vector<float> mazeVert;
-    std::vector<unsigned int> mazeIdx;
-    buildMaze(GRID, CELL, UP * WALL_HEIGHT, OFFSET_X, OFFSET_Y, mazeVert, mazeIdx);
-    unsigned int mazeIndexCount = (unsigned int)mazeIdx.size();
-
-    unsigned int VAO3, VBO3, EBO3;
-    glGenVertexArrays(1, &VAO3);
-    glGenBuffers(1, &VBO3);
-    glGenBuffers(1, &EBO3);
-
-    glBindVertexArray(VAO3);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO3);
-    glBufferData(GL_ARRAY_BUFFER, mazeVert.size() * sizeof(float), mazeVert.data(), GL_STATIC_DRAW);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO3);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, mazeIdx.size() * sizeof(unsigned int), mazeIdx.data(), GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-
-    unsigned int texture3 = createTextureGame(path2);
-*/
+    // Labyrinthe
     Labyrinth lab;
     lab.createGrid();
-    Cell& c = lab.getFirstCell();
-    lab.generateLabyrinth(c);
+    Cell& firstCell = lab.getFirstCell();
+    lab.generateLabyrinth(firstCell);
     lab.determineMovingWalls();
     lab.printGrid(WALL, wallIndexes);
 
-
-    Mesh labyrinth = createMesh(WALL.data(), WALL.size() * sizeof(float), wallIndexes.data(), wallIndexes.size() * sizeof(unsigned int));
+    Mesh labyrinth = createMesh(WALL.data(), WALL.size() * sizeof(float), wallIndexes.data(), wallIndexes.size() * sizeof(unsigned int), 0);
     unsigned int labTexture = createTextureGame(wallTexPath);
 
-    /*
-    unsigned int WALL_VBO, WALL_VAO, WALL_EBO;
-    glGenVertexArrays(1, &WALL_VAO);
-    glGenBuffers(1, &WALL_VBO);
-    glGenBuffers(1, &WALL_EBO);
-
-    glBindVertexArray(WALL_VAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, WALL_VBO);
-    glBufferData(GL_ARRAY_BUFFER, WALL.size() * sizeof(float), WALL.data(), GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, WALL_EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indexes.size() * sizeof(unsigned int), indexes.data(), GL_STATIC_DRAW);
-
-    // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    // texture coord attribute
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-    unsigned int wall_texture = createTexture();
-*/
-    Mesh meshMovingWall = createMesh(MOVING_WALL.data(), MOVING_WALL.size() * sizeof(float), movingWallIndexes.data(), movingWallIndexes.size() * sizeof(unsigned int));
+    Mesh meshMovingWall = createMesh(MOVING_WALL.data(), MOVING_WALL.size() * sizeof(float), movingWallIndexes.data(), movingWallIndexes.size() * sizeof(unsigned int), 0);
     unsigned int movingWallTexture = createTextureGame(wallTexPath);
 
-    glfwMakeContextCurrent(Game);
-    glEnable(GL_DEPTH_TEST);
+    // Evite plusieurs générations pendant la même arrivée 
+    bool arrivalHandled = false;
 
 
-    while (!glfwWindowShouldClose(Camera) &&
-        !glfwWindowShouldClose(Game))
+
+
+    while (!glfwWindowShouldClose(Camera))
     {
-        /* ################################ CAMERA ################################ */
-
-        glfwMakeContextCurrent(Camera);
         processInput(Camera);
 
-        glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
+        float now = (float)glfwGetTime();
+        float dt = glm::min(now - lastTime, 0.05f);
+        lastTime = now;
 
-        // Lecture vidéo
-        currentTime = glfwGetTime();
-        now = (float)glfwGetTime();
         // vitesse à laquelle les murs bougents dans level 2 
         float vitesse = 2*3.14 / 4;
-        float t = 0.5 + 0.5 * sin(currentTime * vitesse);
+        float t = 0.5 + 0.5 * sin(now * vitesse);
 
         if (!video.read(frame, true)) {
             break;
         }
 
-        lastFrameTime += dureeFrame;
-
         vector<Point2f> corners;
         traiter(frame, binary, corners);
-
-        // Affichage de la caméra
-        drawImageCamera(Camera, texture, frame, window.VAO, ourShader);
-
-        glfwSwapBuffers(Camera);
-
-
-        /* ################################ GAME ################################ */
-
-        glfwMakeContextCurrent(Game);
-        processInput(Game);
 
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // Matrice intrinsèque de la caméra
-        Mat cameraMatrix = (Mat_<double>(3, 3) <<
-            frame.cols, 0, frame.cols / 2.0,
-            0, frame.cols, frame.rows / 2.0,
-            0, 0, 1
+        // Camera 
+        glDisable(GL_DEPTH_TEST);
+
+        drawImageCamera(
+            Camera, windowTexture, frame, window.VAO, ourShader
         );
+
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glEnable(GL_DEPTH_TEST);
+
+
+
+        // Pose de la feuille 
+        Mat cameraMatrix = Mat_<double>(3, 3);
+
+        cameraMatrix.at<double>(0, 0) = frame.cols;
+        cameraMatrix.at<double>(0, 1) = 0;
+        cameraMatrix.at<double>(0, 2) = frame.cols / 2.0;
+
+        cameraMatrix.at<double>(1, 0) = 0;
+        cameraMatrix.at<double>(1, 1) = frame.cols;
+        cameraMatrix.at<double>(1, 2) = frame.rows / 2.0;
+
+        cameraMatrix.at<double>(2, 0) = 0;
+        cameraMatrix.at<double>(2, 1) = 0;
+        cameraMatrix.at<double>(2, 2) = 1;
 
         // Coefficients de distorsion
         Mat distCoeffs = Mat::zeros(4, 1, CV_64F);
-
-        // Estimation de pose
         Mat rvec, tvec;
 
-        bool is2D = solvePnP(
+        bool ok = corners.size() == 4 && solvePnP(
             objectPoints,
             corners,
             cameraMatrix,
@@ -282,118 +171,146 @@ int main(int argc, char* argv[])
             tvec
         );
 
-        float dt = glm::min(now - lastTime, 0.05f);
-        lastTime = now;
-
         // Transformation de la feuille
-        if (is2D)
+        if (ok)
         {
             Mat R;
             Rodrigues(rvec, R);
-
-            /* ---------- OpenCV -> GLM ---------- */
-
             glm::mat4 T(1.0f);
 
             for (int row = 0; row < 3; ++row) {
                 for (int col = 0; col < 3; ++col) {
-                    T[col][row] =
-                        static_cast<float>(R.at<double>(row, col));
+                    T[col][row] = (float)(R.at<double>(row, col));
                 }
             }
-
-            T[3][0] = static_cast<float>(tvec.at<double>(0));
-            T[3][1] = static_cast<float>(tvec.at<double>(1));
-            T[3][2] = static_cast<float>(tvec.at<double>(2));
-
-            /* ---------- OpenCV -> OpenGL ---------- */
+            T[3][0] = (float)(tvec.at<double>(0));
+            T[3][1] = (float)(tvec.at<double>(1));
+            T[3][2] = (float)(tvec.at<double>(2));
 
             glm::mat4 flip = glm::scale(
                 glm::mat4(1.0f),
                 glm::vec3(1.0f, -1.0f, -1.0f)
             );
-
-    
-
-            /* ---------- Rendu de la feuille ---------- */
-
             glm::mat4 model = flip * T;
             glm::mat4 view(1.0f);
 
+            float fovY = 2.0f * atan(
+                (frame.rows / 2.0f) / (float)frame.cols
+            );
+            float aspect = (float)frame.cols / (float)frame.rows;
+
             glm::mat4 projection = glm::perspective(
-                glm::radians(45.0f),
-                800.0f / 600.0f,
+                fovY,
+                aspect,
                 0.1f,
                 3000.0f
             );
 
+            ourShader1.use();
             ourShader1.setMat("model", model);
             ourShader1.setMat("view", view);
             ourShader1.setMat("projection", projection);
 
+            // Sol
             drawImageGame(
-                Game,
+                Camera,
                 sizeof(indices),
-                texture1,
-                virtualPlan.VAO,
+                floorTexture,
+                floor.VAO,
                 ourShader1
             );
+
+            // Déplacement
             for (int i = 0; i<10; i++){
-                sphere.bouger(model, dt/10, vert, WALL, VBO2);
+                sphere.bouger(model, dt/10.0f, vert, WALL, circle.VBO);
             }
 
-            
+            // Arrivée --> LEVEL 2
+            if (sphere.checkarrivee() && !arrivalHandled)
+            {
+                arrivalHandled = true;
+
+                std::cout << "Arrivee ! Generation du nouveau labyrinthe."
+                          << std::endl;
+
+                WALL.clear();
+                wallIndexes.clear();
+
+                Labyrinth lab1;
+                lab1.createGrid();
+                Cell newFirstCell = lab1.getFirstCell();
+                lab1.generateLabyrinth(newFirstCell);
+                lab1.printGrid(WALL, wallIndexes);
+
+                sphere.setPosInit(vert, circle.VBO);
+
+                // Remplacer le mesh en conservant son interface habituelle.
+                // La recréation complète est évitée ici : voir note ci-dessous.
+                labyrinth = createMesh(
+                    WALL.data(),
+                    WALL.size() * sizeof(float),
+                    wallIndexes.data(),
+                    wallIndexes.size() * sizeof(unsigned int),
+                    0
+                );
+
+                // pour chaque mur qui bouge, on calcule sa position en focntion du temps et on le dessine 
+                for (const movingWall mw : lab.getMovingWalls()) {
+                    float tx = (mw.startPos[0] + t * (mw.endPos[0] - mw.startPos[0]));
+                    float ty = (mw.startPos[1] + t * (mw.endPos[1] - mw.startPos[1]));
+                    // on multiplie model par une translation du mur qui bouge
+                    glm::mat4 wallModel = model * glm::translate(glm::mat4(1.0f), glm::vec3(tx, ty, 0.0f));
+                    // on met model avec translation
+                    ourShader1.setMat("model", wallModel);
+
+                    // Labyrinthe avec les murs qui bougent 
+                    drawImageGame(
+                        Camera,
+                        movingWallIndexes.size(),
+                        labTexture,
+                        meshMovingWall.VAO,
+                        ourShader1
+                    );
+                }
+                // on remet model feuille
+                ourShader1.setMat("model", model);
+
+            }
+
+            if (!sphere.checkarrivee())
+            {
+                arrivalHandled = false;
+            }
+
+            // Balle
             drawImageGame(
-                Game,
+                Camera,
                 idx.size(),
-                texture2,
-                VAO2,
+                circleTexture,
+                circle.VAO,
                 ourShader1
             );
             
+            // Labyrinthe
             drawImageGame(
-                Game,
+                Camera,
                 wallIndexes.size(),
                 labTexture,
                 labyrinth.VAO,
                 ourShader1
             );
-
-
-            // pour chaque mur qui bouge, on calcule sa position en focntion du temps et on le dessine 
-            for (const movingWall mw : lab.getMovingWalls()) {
-                float tx = (mw.startPos[0] + t * (mw.endPos[0] - mw.startPos[0]));
-                float ty = (mw.startPos[1] + t * (mw.endPos[1] - mw.startPos[1]));
-                // on multiplie model par une translation du mur qui bouge
-                glm::mat4 wallModel = model * glm::translate(glm::mat4(1.0f), glm::vec3(tx, ty, 0.0f));
-                // on met model avec translation
-                ourShader1.setMat("model", wallModel);
-
-                drawImageGame(
-                    Game,
-                    movingWallIndexes.size(),
-                    labTexture,
-                    meshMovingWall.VAO,
-                    ourShader1
-                );
-            }
-
-            //on remet model feuille
-            ourShader1.setMat("model", model);
-
-
-            
         }
 
-        glfwSwapBuffers(Game);
+        glfwSwapBuffers(Camera);
         glfwPollEvents();
     }
 
-    
-    glfwMakeContextCurrent(Camera);
-    glDeleteTextures(1, &texture);
-    glfwMakeContextCurrent(Game);
-    glDeleteTextures(1, &texture1);
+    glDeleteTextures(1, &windowTexture);
+    glDeleteTextures(1, &floorTexture);
+    glDeleteTextures(1, &labTexture);
+    glDeleteTextures(1, &circleTexture);
+
     glfwTerminate();
+
     return 0;
 }
