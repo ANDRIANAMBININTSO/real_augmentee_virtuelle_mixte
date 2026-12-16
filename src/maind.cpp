@@ -7,6 +7,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <numbers>
 
 #include "detection.hpp"
 #include "video.hpp"
@@ -87,7 +88,7 @@ int main(int argc, char* argv[])
 
     Shader ourShader1("../src/shaders/VS_game.vs", "../src/shaders/FS_game.fs");
     Mesh virtualPlan = createMesh(SOL, sizeof(SOL), indices, sizeof(indices));
-    unsigned int texture1 = createTextureGame(path);
+    unsigned int texture1 = createTextureGame(groundTexPath);
 
     /*
     unsigned int VBO1, VAO1, EBO1;
@@ -129,10 +130,10 @@ int main(int argc, char* argv[])
 
     sphere sphere(BALL_RADIUS, stacks, slices, vert, idx);
 
-    Mesh circle = createMesh(vert.data(), vert.size()*sizeof(float), idx.data(), idx.size()*sizeof(unsigned int));
-    unsigned int texture2 = createTextureGame(path1);
+    //Mesh circle = createMesh(vert.data(), vert.size()*sizeof(float), idx.data(), idx.size()*sizeof(unsigned int));
+    //unsigned int texture2 = createTextureGame(balltexPath);
 
-/*
+
     unsigned int VBO2, VAO2, EBO2;
     glGenVertexArrays(1, &VAO2);
     glGenBuffers(1, &VBO2);
@@ -153,8 +154,8 @@ int main(int argc, char* argv[])
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
-    unsigned int texture2 = createTextureGame(path1);
-*/
+    unsigned int texture2 = createTextureGame(balltexPath);
+
 
 /*
     Labyrinthe
@@ -183,19 +184,13 @@ int main(int argc, char* argv[])
 */
     Labyrinth lab;
     lab.createGrid();
-    //cout << "allo" <<endl;
     Cell c = lab.getFirstCell();
-    //cout << c.valeur << endl;
-    //cout << c.neighbors.size() << endl;
-    //cout << c.neighbors[0]->row << c.neighbors[0]->col << endl;
-    //cout << c.neighbors[1]->row << c.neighbors[1]->col << endl;
     lab.generateLabyrinth(c);
-    //cout << "allo 1" <<endl;
     lab.printGrid(WALL, wallIndexes);
 
 
     Mesh labyrinth = createMesh(WALL.data(), WALL.size() * sizeof(float), wallIndexes.data(), wallIndexes.size() * sizeof(unsigned int));
-    unsigned int labTexture = createTextureGame(path2);
+    unsigned int labTexture = createTextureGame(wallTexPath);
 
     /*
     unsigned int WALL_VBO, WALL_VAO, WALL_EBO;
@@ -219,7 +214,8 @@ int main(int argc, char* argv[])
     glEnableVertexAttribArray(1);
     unsigned int wall_texture = createTexture();
 */
-
+    Mesh movingWall = createMesh(MOVING_WALL.data(), MOVING_WALL.size() * sizeof(float), movingWallIndexes.data(), movingWallIndexes.size() * sizeof(unsigned int));
+    unsigned int movingWallTexture = createTextureGame(wallTexPath);
 
     glfwMakeContextCurrent(Game);
     glEnable(GL_DEPTH_TEST);
@@ -239,6 +235,9 @@ int main(int argc, char* argv[])
         // Lecture vidéo
         currentTime = glfwGetTime();
         now = (float)glfwGetTime();
+        // vitesse à laquelle les murs bougents dans level 2 
+        float vitesse = 2*3.14 / 8;
+        float t = 0.5 + 0.5 * sin(currentTime * vitesse);
 
         if (!video.read(frame, true)) {
             break;
@@ -342,7 +341,7 @@ int main(int argc, char* argv[])
                 ourShader1
             );
             for (int i = 0; i<10; i++){
-                sphere.bouger(model, dt/10, vert, WALL, circle.VAO);
+                sphere.bouger(model, dt/10, vert, WALL, VBO2);
             }
 
             
@@ -350,7 +349,7 @@ int main(int argc, char* argv[])
                 Game,
                 idx.size(),
                 texture2,
-                circle.VAO,
+                VAO2,
                 ourShader1
             );
             
@@ -361,6 +360,26 @@ int main(int argc, char* argv[])
                 labyrinth.VAO,
                 ourShader1
             );
+
+            float tx = (startPos.x + t * (endPos.x - startPos.x)) * COL_SIZE_GOOD;
+            float ty = (startPos.y + t * (endPos.y - startPos.y)) * ROW_SIZE_GOOD;
+            // on multiplie model par une translation du mur qui bouge
+            glm::mat4 wallModel = model * glm::translate(glm::mat4(1.0f), glm::vec3(tx, ty, 0.0f));
+            // on met model avec translation
+            ourShader1.setMat("model", wallModel);
+
+            drawImageGame(
+                Game,
+                movingWallIndexes.size(),
+                labTexture,
+                movingWall.VAO,
+                ourShader1
+            );
+
+            //on remet model feuille
+            ourShader1.setMat("model", model);
+
+
             
         }
 

@@ -14,7 +14,7 @@ using namespace std;
 
 
 
-
+Cell* ARRIVAL_POSITION;
 
 Cell Labyrinth::getFirstCell() {
   return grid[1][1];
@@ -43,6 +43,8 @@ void Labyrinth::createGrid(){
   }
   // entree 
   grid[1][0].valeur = 0;
+  grid[0][0].valeur = 0;
+  grid[0][1].valeur = 0;
   // sortie
   grid[ROW-2][COL-1].valeur = 0;
 }
@@ -158,7 +160,174 @@ void Labyrinth::generateLabyrinth(Cell& c) {
   }
 }
 
+bool Labyrinth::isNeighbor(Cell& c1, Cell& c2){
+  bool isNeighbor = false;
+  for (int i=0; i<c1.neighbors.size(); i++) {
+    if (c1.neighbors[i] == &c2){
+      isNeighbor = true;
+      break;
+    } 
+  }
+  return isNeighbor;
+}
 
+
+
+bool Labyrinth::isAValidWall(Cell& c) {
+  bool valid = false;
+  // on melange les voisins
+  random_device rd;
+  mt19937 gen(rd());
+  shuffle(c.neighbors.begin(), c.neighbors.end(), gen);
+
+  // si c'est un mur mais pas un contour et que au moins un de ses voisins peut bouger
+  if (c.valeur == 1 && c.row!=ROW-1 && c.col!=COL-1) {
+    for (int n=0; n<c.neighbors.size(); n++) {
+      // on melange les voisins des voisins
+      shuffle(c.neighbors[n]->neighbors.begin(), c.neighbors[n]->neighbors.end(), gen);
+      if (c.neighbors[n]->neighbors[0] == 0) {
+        ARRIVAL_POSITION = c.neighbors[n]->neighbors[0];
+        valid = true;
+      }
+    }
+  }
+  else {}
+  return valid;
+}
+
+vector<vector<float>> Labyrinth::calculatePixelPos(Cell& arrivalCell){
+  vector<vector<float>> position;
+  float y = arrivalCell.row*ROW_SIZE_GOOD;
+  float x = arrivalCell.col*COL_SIZE_GOOD;
+  position.push_back({x,y});
+  return position;
+
+}
+
+
+void Labyrinth::movingWalls() {
+  vector<Cell*> validWalls;
+  vector<Cell*> finalWalls;
+  int maxMovingWalls = 8;
+  random_device rd;
+  mt19937 gen(rd());
+  Cell* arrivalCell;
+  vector<vector<float>> endPos;
+  vector<vector<float>> startPos;
+
+  // on met dans une liste les murs valides (qui peuvent bouger)
+  for (int r=0; r<ROW; r++) {
+    for (int c=0; c<COL; c++){
+      if (isAValidWall(grid[r][c])){
+        validWalls.push_back(&grid[r][c]);
+      }
+    }
+  }
+
+  // on en choisit quelques uns aleatoirement
+  for (int i=0; i<maxMovingWalls; i++) { 
+    uniform_int_distribution<std::size_t> dist(0, validWalls.size() - 1);
+    Cell* randomWall = validWalls[dist(gen)];
+    finalWalls.push_back(randomWall);
+  }
+
+  // est ce qu'on verifie que 2 randomWall ne sont pas voisins ? 
+  // on regarde dans quel sens on peut bouger (faut juste s'assurer qu'il sorte pas)
+  int cpt = 0;
+  int j;
+  for (int i=0; i<finalWalls.size(); i++) {
+    for (j=0; j<finalWalls[i]->neighbors.size(); j++) {
+      while (finalWalls[i]->neighbors[j]->valeur != 0) {
+        cpt +=1;
+        if (cpt == finalWalls[i]->neighbors.size()) {
+          cout << "ERREUR : isValidWall n'a pas renvoyé un resultat correct)" << endl;
+          break;
+        }
+      }
+    }
+    arrivalCell = finalWalls[i]->neighbors[j];
+    endPos = calculatePixelPos(*arrivalCell);
+    startPos = calculatePixelPos(*finalWalls[i]);
+
+    //movingWall.push_back({startPos, endPos});
+  }
+}
+
+
+
+
+
+
+
+/*
+void Labyrinth::movingWalls() {
+  int cpt = 0;
+  // 5 duos de murs valides
+  int maxMovingWalls = 5;
+  random_device rd;
+  mt19937 gen(rd());
+  vector<Cell*> validWalls;
+
+  for (int r=0; r<ROW; r++) {
+    for (int c=0; c<COL; c++){
+      if (grid[r][c].valeur == 1 && r!=ROW-1 && c!=COL-1){
+        validWalls.push_back(&grid[r][c]);
+      }
+    }
+  }
+  while (cpt<maxMovingWalls) {
+    // paramètre de 0 à 1 qui avance avec le temps : départ + t × (arrivée - départ).
+    float t=0;
+    Cell departWall1;
+    Cell departWall2;
+    Cell arriveeWall1;
+    Cell arriveeWall2;
+
+
+    uniform_int_distribution<std::size_t> dist(0, validWalls.size() - 1);
+    Cell* wall1 = validWalls[dist(gen)];
+    Cell* wall2 = validWalls[dist(gen)];
+    if (isNeighbor(*wall1, *wall2)) {
+      cpt += 1;
+      // si ils sont sur la meme ligne
+      if (wall1->row == wall2->row){
+        if(grid[wall1->row][(wall1->col)+3].valeur == 0 || grid[wall1->row][(wall1->col)+3].valeur == 1){
+          //on bouge a droite
+          departWall1 = grid[wall1->row][wall1->col];
+          departWall2 = grid[wall2->row][wall2->col];
+          arriveeWall1 = grid[wall1->row][(wall1->col)+2];
+          arriveeWall2 = grid[wall2->row][(wall2->col)+2];
+        }
+        else {
+          //on bouge a gauche
+          departWall1 = grid[wall1->row][wall1->col];
+          departWall2 = grid[wall2->row][wall2->col];
+          arriveeWall1 = grid[wall1->row][(wall1->col)-2];
+          arriveeWall2 = grid[wall2->row][(wall2->col)-2];
+        }
+      }
+      // sinon, ils sont sur la meme colonne
+      else {
+        if(grid[(wall1->row)+2][wall1->col].valeur == 0 || grid[(wall1->row)+2][wall1->col].valeur == 1){
+          //on bouge en bas
+          departWall1 = grid[wall1->row][wall1->col];
+          departWall2 = grid[wall2->row][wall2->col];
+          arriveeWall1 = grid[(wall1->row)+2][wall1->col];
+          arriveeWall2 = grid[(wall2->row)+2][wall2->col];
+        }
+        else {
+          //on bouge en haut
+          departWall1 = grid[wall1->row][wall1->col];
+          departWall2 = grid[wall2->row][wall2->col];
+          arriveeWall1 = grid[(wall1->row)-2][wall1->col];
+          arriveeWall2 = grid[(wall2->row)-2][wall2->col];
+        }
+      }
+    }
+    else {continue;}
+  }
+}
+*/
 
 
 

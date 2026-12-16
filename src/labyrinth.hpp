@@ -12,8 +12,8 @@ using namespace std;
 // niveau 2 : 17 / 25
 // niveau 3 : 25 / 39
 
-static int ROW = 25;
-static int COL = 39;
+static int ROW = 11;
+static int COL = 21;
 
 // constantes longueur, largeur de la feuille 
 static int SHEET_LENGHT = 297;
@@ -28,7 +28,7 @@ static float ROW_SIZE_GOOD = static_cast<float>(SHEET_WIDTH) / ROW;
 
 
 struct Cell {
-    // détermine si il y a un mu (1) ou non (0)
+    // détermine si il y a un mur (1) ou non (0)
     bool valeur = 0;
     int row;
     int col;
@@ -39,26 +39,27 @@ struct Cell {
 
 class Labyrinth{
 public:
-    // constructeurs
+    // constructeur
     explicit Labyrinth() : grid(ROW, vector<Cell>(COL)) {};
-
-    //explicit Labyrinth(int r, int c, int longueurF, int largeurF) : r(r), c(c), longueurF(longueurF), largeurF(largeurF){};
-    //explicit Labyrinth(int rows, int cols, std::vector<int>dimFeuille);
 
     Cell getFirstCell();
     void createGrid();
     void printGrid(vector<float>& WALL, vector<unsigned int>& indices);
     void generateLabyrinth(Cell& c);
-    //std::vector<cv::Point3f> drawGrid(Labyrinth lab);
-    //void createPolygon(const Mat& frame, const Mat& rvec, const Mat& tvec, const Mat& cameraMatrix, const Mat& distCoeffs, vector<Point3f> virtualPoints, Scalar color);
-    //void drawOutline(Mat virtualFrame, Mat rvec, Mat tvec, Mat cameraMatrix, Mat distCoeffs);
-    //void drawCells(cv::Mat virtualFrame, cv::Mat rvec, cv::Mat tvec, cv::Mat cameraMatrix, cv::Mat distCoeffs);
-    //vector<bool> isThereAWall (Cell c);
+    void movingWalls();
+    bool isAValidWall(Cell& c);
+    vector<vector<float>> calculatePixelPos(Cell& arrivalCell);
+    bool isNeighbor(Cell& c1, Cell& c2);
+    
+
+
 
 
 
 private:
     vector<vector<Cell>> grid;
+    int size = ROW * COL;
+    vector<vector<vector<float>>> movingWall;
     //vector<vector<Cell>> outline;
 };
 

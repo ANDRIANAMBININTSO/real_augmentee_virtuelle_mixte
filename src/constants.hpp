@@ -13,9 +13,13 @@ const float PAPER_HEIGHT = 210.0f;
 const float PAPER_THICKNESS = 2.0f;
 const float GRAVITY_MM = 9810.0f;
 const float UP = -1.0f;
-const char* path = "../images/sol.jpg";
-const char* path1 = "../images/orange.jpg";
-const char* path2 = "../images/rock.jpg";
+
+bool LEVEL_1 = true;
+bool LEVEL_2 = false;
+bool LEVEL_3 = false;
+char* groundTexPath = "../images/sol.jpg";
+char* balltexPath = "../images/orange.jpg";
+char* wallTexPath = "../images/rock.jpg";
 
 float QUAD[] = 
 {
@@ -49,6 +53,11 @@ vector<Point3f> objectPoints = {
 // gros vecteurs contenant tous les points de tous les murs 
 std::vector<float> WALL;
 vector<unsigned int> wallIndexes;
+
+// pour les murs qui bougent
+std::vector<float> MOVING_WALL;
+vector<unsigned int> movingWallIndexes;
+
 
 int windowWidth = 800;
 int windowHeigth = 600;
