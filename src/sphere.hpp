@@ -17,6 +17,18 @@ public:
     sphere(float r, int stacks, int slices, std::vector<float>& vert, std::vector<unsigned>& idx);
     void bouger(const glm::mat4& paperModel, float dt, std::vector<float>& vert, const std::vector<float>& mazeVert, const unsigned int& VBO2);
     void collisionsMurs(const std::vector<float>& mazeVert);
+    bool checkarrivee();
+    void setPosInit(std::vector<float>& vert, unsigned int VBO2){
+        glm::vec2 delta{-pos.x, -pos.y};            // déplacement réel de cette frame
+        for (size_t i = 0; i < vert.size(); i += 5) {
+            vert[i]     += delta.x;
+            vert[i + 1] += delta.y;             // z, u, v ne changent pas
+        }
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        glBindBuffer(GL_ARRAY_BUFFER, VBO2);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, vert.size() * sizeof(float), vert.data());
+    };
 };
 
 sphere::sphere(float r, int stacks, int slices, std::vector<float>& vert, std::vector<unsigned>& idx)
@@ -79,11 +91,31 @@ void sphere::bouger(const glm::mat4& paperModel, float dt, std::vector<float>& v
     glBufferSubData(GL_ARRAY_BUFFER, 0, vert.size() * sizeof(float), vert.data());
 }
 
+bool sphere::checkarrivee() {
+    const float cellWidth = 297.0f / 25.0f;
+    const float cellHeight = 210.0f / 17.0f;
+
+    const int arrivalRow = 15;
+    const int arrivalCol = 24;
+
+    float minX = arrivalCol * cellWidth;
+    float maxX = (arrivalCol + 1) * cellWidth;
+
+    float minY = arrivalRow * cellHeight;
+    float maxY = (arrivalRow + 1) * cellHeight;
+
+    float x = pos.x;
+    float y = pos.y;
+
+    return (x >= minX && x < maxX &&
+            y >= minY && y < maxY);
+}
+
 void sphere::collisionsMurs(const std::vector<float>& mazeVert)
 {
     const float e = 0.4f;
 
-    for (size_t k = 0; k + 100 <= mazeVert.size(); k += 100) {   // 1 mur = 100 floats
+    for (size_t k = 0; k + 40 <= mazeVert.size(); k += 40) {   // 1 mur = 100 floats
         float x0 = mazeVert[k],      y0 = mazeVert[k + 1];       // sommet 0 du dessus
         float x1 = mazeVert[k + 10], y1 = mazeVert[k + 11];      // sommet 2 du dessus
 

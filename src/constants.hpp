@@ -14,13 +14,11 @@ const float PAPER_HEIGHT = 210.0f;
 const float PAPER_THICKNESS = 2.0f;
 const float GRAVITY_MM = 9810.0f;
 const float UP = -1.0f;
-
-bool LEVEL_1 = true;
-bool LEVEL_2 = false;
-bool LEVEL_3 = false;
 char* groundTexPath = "../images/sol.jpg";
 char* balltexPath = "../images/orange.jpg";
 char* wallTexPath = "../images/rock.jpg";
+const float BALL_RADIUS  = 6.0f;
+
 
 float QUAD[] = 
 {
@@ -30,11 +28,13 @@ float QUAD[] =
      1.0f,  1.0f, 0.0f,   1.0f, 1.0f, // top right
     -1.0f,  1.0f, 0.0f,   0.0f, 1.0f  // top left
 };
+
 unsigned int indices[] = 
 {
     0, 1, 2, // first triangle
     0, 2, 3  // second triangle
 };
+
 float SOL[] = 
 {
     0.0f  , 0.0f  , 0.0f,  0.0f, 0.0f,
@@ -42,6 +42,7 @@ float SOL[] =
     297.0f, 210.0f, 0.0f,  1.0f, 1.0f,
     0.0f  , 210.0f, 0.0f,  0.0f, 1.0f
 };
+
 vector<Point3f> objectPoints = {
     // face fond
     {0.f, 0.f, 0.f},    // point haut gauche
@@ -68,6 +69,7 @@ std::vector<float> MOVING_WALL = {
     COL_SIZE_GOOD, ROW_SIZE_GOOD, -10.0f,       1.0f, 1.0f,
     0.0f, ROW_SIZE_GOOD, -10.0f,       0.0f, 1.0f
 };
+
 vector<unsigned int> movingWallIndexes = {
     // avant (z = 0)
     0, 1, 2,  0, 2, 3,
@@ -83,15 +85,18 @@ vector<unsigned int> movingWallIndexes = {
     1, 2, 6,  1, 6, 5
 };
 
-
 int windowWidth = 800;
 int windowHeigth = 600;
+
+
+
 
 void processInput(GLFWwindow* window)
 {
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
 }
+
 unsigned int createTextureGame(const char* path)
 {
     unsigned int texture;
@@ -120,6 +125,7 @@ unsigned int createTextureGame(const char* path)
     return texture;
 
 }
+
 unsigned int createTextureCamera()
 {
     unsigned int texture;
@@ -135,16 +141,20 @@ unsigned int createTextureCamera()
     return texture;
 
 }
+
 void drawImageGame(GLFWwindow* w, int nb_idx, unsigned int texture, unsigned int VAO, Shader &ourShader)
 {
+    glfwMakeContextCurrent(w);
     glBindTexture(GL_TEXTURE_2D, texture);
     ourShader.use();
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, nb_idx, GL_UNSIGNED_INT, 0);
 
 }
+
 void drawImageCamera(GLFWwindow* w, unsigned int texture, const Mat& frame, unsigned int VAO, Shader &ourShader)
 {
+    glfwMakeContextCurrent(w);
     Mat flipped, rgb;
     if(frame.channels() == 1)
         cvtColor(frame, rgb, COLOR_GRAY2RGB);
@@ -159,6 +169,7 @@ void drawImageCamera(GLFWwindow* w, unsigned int texture, const Mat& frame, unsi
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 }
+
 void traiter(Mat& frame, Mat& binary, vector<Point2f>& corners)
 {
     binary = detection_amelioree::segmentSheet(frame);
@@ -171,78 +182,7 @@ void traiter(Mat& frame, Mat& binary, vector<Point2f>& corners)
 }
 
 
-static void addQuad(std::vector<float>& vert, std::vector<unsigned int>& idx,
-                    glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d)
-{
-    unsigned int base = (unsigned int)(vert.size() / 5);   // index du 1er sommet de ce quad
-    glm::vec3 p[4] = {a, b, c, d};
-    float uv[4][2] = {{0,0}, {1,0}, {1,1}, {0,1}};
 
-    for (int i = 0; i < 4; ++i)
-        vert.insert(vert.end(), {p[i].x, p[i].y, p[i].z, uv[i][0], uv[i][1]});
-
-    idx.insert(idx.end(), {base, base+1, base+2,  base, base+2, base+3});  // 2 triangles
-}
-
-void buildMaze(const std::vector<std::vector<int>>& grid, float cell, float h,
-               float offsetX, float offsetY,
-               std::vector<float>& vert, std::vector<unsigned int>& idx)
-{
-    for (size_t r = 0; r < grid.size(); ++r)
-        for (size_t c = 0; c < grid[r].size(); ++c) {
-            if (grid[r][c] != 1) continue;
-
-            float x0 = offsetX + c * cell,  x1 = x0 + cell;
-            float y0 = offsetY + r * cell,  y1 = y0 + cell;
-
-            addQuad(vert, idx, {x0,y0,h}, {x1,y0,h}, {x1,y1,h}, {x0,y1,h});  // dessus
-            addQuad(vert, idx, {x0,y0,0}, {x1,y0,0}, {x1,y0,h}, {x0,y0,h});  // face y0
-            addQuad(vert, idx, {x1,y1,0}, {x0,y1,0}, {x0,y1,h}, {x1,y1,h});  // face y1
-            addQuad(vert, idx, {x0,y1,0}, {x0,y0,0}, {x0,y0,h}, {x0,y1,h});  // face x0
-            addQuad(vert, idx, {x1,y0,0}, {x1,y1,0}, {x1,y1,h}, {x1,y0,h});  // face x1
-        }
-}
-
-
-
-
-
-
-
-// (PAPER_WIDTH et PAPER_HEIGHT doivent être définis avant, en mm)
-
-const float CELL        = 15.0f;   // largeur d'un couloir et d'un mur (mm)
-const int   GRID_COLS   = 19;
-const int   GRID_ROWS   = 13;
-const float WALL_HEIGHT = 30.0f;   // hauteur des murs (mm)
-
-// Centre la grille sur la feuille (les collisions devront utiliser les mêmes valeurs)
-const float OFFSET_X = (PAPER_WIDTH  - GRID_COLS * CELL) / 2.0f;   // 6 mm
-const float OFFSET_Y = (PAPER_HEIGHT - GRID_ROWS * CELL) / 2.0f;   // 7.5 mm
-
-// Balle : le couloir fait 15 mm, donc le rayon doit être nettement inférieur à 7.5
-const float BALL_RADIUS  = 5.0f;
-const float BALL_START_X = OFFSET_X + 1.5f * CELL;   // centre de la case de départ
-const float BALL_START_Y = OFFSET_Y + 1.5f * CELL;
-
-// 1 = mur, 0 = couloir. GRID[ligne][colonne].
-// ATTENTION : la 1re ligne est le BAS de la feuille (y = 0), donc le texte est à l'envers
-// par rapport à ce que tu verras à l'écran. Départ en bas à gauche, arrivée en haut à gauche.
-const std::vector<std::vector<int>> GRID = {
-    {0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},   // 0  (bord bas)
-    {0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1},   // 1  <- départ en colonne 1
-    {1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1},   // 2
-    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},   // 3
-    {1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},   // 4
-    {1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1},   // 5
-    {1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,0,1},   // 6
-    {1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1},   // 7
-    {1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1},   // 8
-    {1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1},   // 9
-    {1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1},   // 10
-    {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},   // 11 <- arrivée en colonne 1
-    {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}    // 12 (bord haut)
-};
 
 
 

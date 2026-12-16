@@ -3,8 +3,12 @@
 #include <opencv2/core.hpp>
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc/imgproc.hpp>
+#include <opencv2/core/version.hpp>
 #include <algorithm>
 #include <cmath>
+#if CV_VERSION_MAJOR >=5
+#include <opencv2/geometry.hpp>
+#endif
 
 using namespace cv;
 using namespace std;

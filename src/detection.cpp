@@ -19,7 +19,6 @@ namespace detection {
         return sorted;
     }
 
-    
     vector<Point2f> findCorners(const vector<Point>& contour, vector<Point2f>& prevPts) {
     // on simplifie le contour en polygone : une feuille doit donner 4 sommets
         vector<Point> approx;
@@ -39,7 +38,6 @@ namespace detection {
         return sortCorners(pts, prevPts);
     }
 
-    
     Mat segmentSheet(const Mat& frame){
         Mat grey, blurred, binary;
         cvtColor(frame, grey, COLOR_BGR2GRAY);
@@ -65,6 +63,7 @@ namespace detection {
         }
         return maxArea > 0.0;
     }
+
     void drawSheet(Mat& frame, const vector<Point2f>& corners){
         vector<Point> quad(corners.begin(), corners.end());
         polylines(frame, quad, true, Scalar(0,0,255), 2);
@@ -74,6 +73,7 @@ namespace detection {
         }
     }
 }
+
 
 namespace detection_amelioree{
     bool premiereframe = true;
@@ -149,6 +149,7 @@ namespace detection_amelioree{
         }
         return feuilletrouvee;
     }
+
     vector<Point2f> findCorners(const vector<Point>& largest){
         vector<Point> approx;
         approxPolyDP(largest, approx, 0.02 * arcLength(largest, true), true);
@@ -208,6 +209,7 @@ namespace detection_amelioree{
 
         return sorted;
     }
+
     void drawSheet(Mat& frame, const vector<Point2f>& corners){
         vector<Point> quad(corners.begin(), corners.end());
         polylines(frame, quad, true, Scalar(0,0,255), 2);

@@ -12,8 +12,8 @@ using namespace std;
 // niveau 2 : 17 / 25
 // niveau 3 : 25 / 39
 
-static int ROW = 11;
-static int COL = 21;
+static int ROW = 17;
+static int COL = 25;
 
 // constantes longueur, largeur de la feuille 
 static int SHEET_LENGHT = 297;
