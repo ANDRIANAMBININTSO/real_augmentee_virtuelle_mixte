@@ -7,6 +7,7 @@
 #include <string>
 #include <opencv2/calib3d.hpp>
 #include "stb_image.h"
+#include "labyrinth.hpp"
 
 const float PAPER_WIDTH = 297.0f;
 const float PAPER_HEIGHT = 210.0f;
@@ -55,8 +56,32 @@ std::vector<float> WALL;
 vector<unsigned int> wallIndexes;
 
 // pour les murs qui bougent
-std::vector<float> MOVING_WALL;
-vector<unsigned int> movingWallIndexes;
+// on fait que un cube positionné d'abord a 0,0, qu'on transformera ensuite avec model
+std::vector<float> MOVING_WALL = {
+    0.0f, 0.0f, 0.0f,       0.0f, 0.0f,
+    COL_SIZE_GOOD, 0.0f, 0.0f,       1.0f, 0.0f,
+    COL_SIZE_GOOD, ROW_SIZE_GOOD, 0.0f,       1.0f, 1.0f,
+    0.0f, ROW_SIZE_GOOD, 0.0f,       0.0f, 1.0f,
+
+    0.0f, 0.0f, -10.0f,       0.0f, 0.0f,
+    COL_SIZE_GOOD, 0.0f, -10.0f,       1.0f, 0.0f,
+    COL_SIZE_GOOD, ROW_SIZE_GOOD, -10.0f,       1.0f, 1.0f,
+    0.0f, ROW_SIZE_GOOD, -10.0f,       0.0f, 1.0f
+};
+vector<unsigned int> movingWallIndexes = {
+    // avant (z = 0)
+    0, 1, 2,  0, 2, 3,
+    // arrière (z = -10)
+    4, 5, 6,  4, 6, 7,
+    // côté r
+    0, 1, 5,  0, 5, 4,
+    // côté r+1
+    3, 2, 6,  3, 6, 7,
+    // côté c
+    0, 3, 7,  0, 7, 4,
+    // côté c+1
+    1, 2, 6,  1, 6, 5
+};
 
 
 int windowWidth = 800;

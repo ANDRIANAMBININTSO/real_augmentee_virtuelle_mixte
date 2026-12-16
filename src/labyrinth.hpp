@@ -24,7 +24,7 @@ static float ROW_SIZE = SHEET_WIDTH / ROW;
 static float COL_SIZE_GOOD = static_cast<float>(SHEET_LENGHT) / COL;
 static float ROW_SIZE_GOOD = static_cast<float>(SHEET_WIDTH) / ROW;
 
-
+//int MAX_MOVING_WALL = 8;
 
 
 struct Cell {
@@ -33,7 +33,18 @@ struct Cell {
     int row;
     int col;
     bool isVisited = 0;
+    bool isMoving = false;
     vector<Cell*> neighbors; // les 4 voisins (pointeurs pour avoir les vraies copies)
+};
+
+struct movingWall {
+    // position {x,y} en mm
+    vector<float> startPos;
+    vector<float> endPos;
+    int start_row;
+    int start_col;
+    int end_row;
+    int end_col;
 };
 
 
@@ -42,14 +53,15 @@ public:
     // constructeur
     explicit Labyrinth() : grid(ROW, vector<Cell>(COL)) {};
 
-    Cell getFirstCell();
+    Cell& getFirstCell();
     void createGrid();
     void printGrid(vector<float>& WALL, vector<unsigned int>& indices);
     void generateLabyrinth(Cell& c);
-    void movingWalls();
-    bool isAValidWall(Cell& c);
-    vector<vector<float>> calculatePixelPos(Cell& arrivalCell);
+    void determineMovingWalls();
+    bool isAValidWall(Cell& c, movingWall& mw);
+    vector<float> calculatePixelPos(float r, float c);
     bool isNeighbor(Cell& c1, Cell& c2);
+    const vector<movingWall>& getMovingWalls();
     
 
 
@@ -59,7 +71,7 @@ public:
 private:
     vector<vector<Cell>> grid;
     int size = ROW * COL;
-    vector<vector<vector<float>>> movingWall;
+    vector<movingWall> movingWalls;
     //vector<vector<Cell>> outline;
 };
 

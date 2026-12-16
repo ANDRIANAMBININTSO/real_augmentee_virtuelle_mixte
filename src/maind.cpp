@@ -3,7 +3,6 @@
 #include <iostream>
 #include <cmath>
 #include <opencv2/calib3d.hpp>
-#include <reactphysics3d/reactphysics3d.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -16,8 +15,6 @@
 #include "sphere.hpp"
 #include "labyrinth.hpp"
 #include "mesh.hpp"
-
-using namespace reactphysics3d;
 
 
 
@@ -184,8 +181,9 @@ int main(int argc, char* argv[])
 */
     Labyrinth lab;
     lab.createGrid();
-    Cell c = lab.getFirstCell();
+    Cell& c = lab.getFirstCell();
     lab.generateLabyrinth(c);
+    lab.determineMovingWalls();
     lab.printGrid(WALL, wallIndexes);
 
 
@@ -214,7 +212,7 @@ int main(int argc, char* argv[])
     glEnableVertexAttribArray(1);
     unsigned int wall_texture = createTexture();
 */
-    Mesh movingWall = createMesh(MOVING_WALL.data(), MOVING_WALL.size() * sizeof(float), movingWallIndexes.data(), movingWallIndexes.size() * sizeof(unsigned int));
+    Mesh meshMovingWall = createMesh(MOVING_WALL.data(), MOVING_WALL.size() * sizeof(float), movingWallIndexes.data(), movingWallIndexes.size() * sizeof(unsigned int));
     unsigned int movingWallTexture = createTextureGame(wallTexPath);
 
     glfwMakeContextCurrent(Game);
@@ -236,7 +234,7 @@ int main(int argc, char* argv[])
         currentTime = glfwGetTime();
         now = (float)glfwGetTime();
         // vitesse à laquelle les murs bougents dans level 2 
-        float vitesse = 2*3.14 / 8;
+        float vitesse = 2*3.14 / 4;
         float t = 0.5 + 0.5 * sin(currentTime * vitesse);
 
         if (!video.read(frame, true)) {
@@ -361,20 +359,24 @@ int main(int argc, char* argv[])
                 ourShader1
             );
 
-            float tx = (startPos.x + t * (endPos.x - startPos.x)) * COL_SIZE_GOOD;
-            float ty = (startPos.y + t * (endPos.y - startPos.y)) * ROW_SIZE_GOOD;
-            // on multiplie model par une translation du mur qui bouge
-            glm::mat4 wallModel = model * glm::translate(glm::mat4(1.0f), glm::vec3(tx, ty, 0.0f));
-            // on met model avec translation
-            ourShader1.setMat("model", wallModel);
 
-            drawImageGame(
-                Game,
-                movingWallIndexes.size(),
-                labTexture,
-                movingWall.VAO,
-                ourShader1
-            );
+            // pour chaque mur qui bouge, on calcule sa position en focntion du temps et on le dessine 
+            for (const movingWall mw : lab.getMovingWalls()) {
+                float tx = (mw.startPos[0] + t * (mw.endPos[0] - mw.startPos[0]));
+                float ty = (mw.startPos[1] + t * (mw.endPos[1] - mw.startPos[1]));
+                // on multiplie model par une translation du mur qui bouge
+                glm::mat4 wallModel = model * glm::translate(glm::mat4(1.0f), glm::vec3(tx, ty, 0.0f));
+                // on met model avec translation
+                ourShader1.setMat("model", wallModel);
+
+                drawImageGame(
+                    Game,
+                    movingWallIndexes.size(),
+                    labTexture,
+                    meshMovingWall.VAO,
+                    ourShader1
+                );
+            }
 
             //on remet model feuille
             ourShader1.setMat("model", model);
