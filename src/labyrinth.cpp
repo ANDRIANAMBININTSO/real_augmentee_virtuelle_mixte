@@ -51,11 +51,25 @@ void Labyrinth::createGrid(){
   grid[ROW-2][COL-1].valeur = 0;
 }
 
-void Labyrinth::printGrid(vector<float>& WALL, vector<unsigned int>& indices){
+void Labyrinth::printGrid(vector<float>& WALL, vector<float>& MOVING_WALL, vector<unsigned int>& indices){
     for (int r=0; r<ROW; r++) {
       for (int c=0; c<COL; c++){
         // si c'est un mur qui bouge, pas la peine de le dessiner !
-        if (grid[r][c].isMoving){continue;}
+        if (grid[r][c].isMoving){
+          MOVING_WALL.insert(MOVING_WALL.end(),
+              {
+                static_cast<float>(c * COL_SIZE_GOOD),  static_cast<float>(r * ROW_SIZE_GOOD),  0.0f,             0.0f, 0.0f, 
+                static_cast<float>((c+1) * COL_SIZE_GOOD),  static_cast<float>(r * ROW_SIZE_GOOD),  0.0f,         1.0f, 0.0f, 
+                static_cast<float>((c+1) * COL_SIZE_GOOD),  static_cast<float>((r+1) * ROW_SIZE_GOOD),  0.0f,     1.0f, 1.0f, 
+                static_cast<float>(c * COL_SIZE_GOOD),  static_cast<float>((r+1) * ROW_SIZE_GOOD), 0.0f,          0.0f, 1.0f, 
+                
+                static_cast<float>(c * COL_SIZE_GOOD),  static_cast<float>(r * ROW_SIZE_GOOD),  -10.0f,             0.0f, 0.0f, 
+                static_cast<float>((c+1) * COL_SIZE_GOOD),  static_cast<float>(r * ROW_SIZE_GOOD),  -10.0f,         1.0f, 0.0f, 
+                static_cast<float>((c+1) * COL_SIZE_GOOD),  static_cast<float>((r+1) * ROW_SIZE_GOOD),  -10.0f,     1.0f, 1.0f, 
+                static_cast<float>(c * COL_SIZE_GOOD),  static_cast<float>((r+1) * ROW_SIZE_GOOD), -10.0f,          0.0f, 1.0f 
+
+              });
+        }
         else {
           // si c'est un mur, on le dessine
           if (grid[r][c].valeur == 1) {

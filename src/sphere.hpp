@@ -15,7 +15,7 @@ public:
     glm::vec2 vel{0.0f, 0.0f};
 
     sphere(float r, int stacks, int slices, std::vector<float>& vert, std::vector<unsigned>& idx);
-    void bouger(const glm::mat4& paperModel, float dt, std::vector<float>& vert, const std::vector<float>& mazeVert, const unsigned int& VBO2);
+    void bouger(const glm::mat4& paperModel, float dt, std::vector<float>& vert, const std::vector<float>& mazeVert, const std::vector<float>& movingWall, const unsigned int& VBO2);
     void collisionsMurs(const std::vector<float>& mazeVert);
     bool checkarrivee();
     void setPosInit(std::vector<float>& vert, unsigned int VBO2){
@@ -52,10 +52,10 @@ sphere::sphere(float r, int stacks, int slices, std::vector<float>& vert, std::v
         }
 }
 
-void sphere::bouger(const glm::mat4& paperModel, float dt, std::vector<float>& vert, const std::vector<float>& mazeVert, const unsigned int& VBO2)
+void sphere::bouger(const glm::mat4& paperModel, float dt, std::vector<float>& vert, const std::vector<float>& mazeVert, const std::vector<float>& movingWall, const unsigned int& VBO2)
 {
     glm::vec2 old = pos;
-    const float GRAVITY  = 9810.0f;  // mm/s², à réduire si la balle va trop vite (essaie 3000)
+    const float GRAVITY  = 9810.0f/3.0f;  // mm/s², à réduire si la balle va trop vite (essaie 3000)
     const float FRICTION = 1.0f;
     // 1. Axes de la feuille, exprimés dans le monde (colonnes 0 et 1 de la rotation)
     glm::vec3 u = glm::vec3(paperModel[0]);
@@ -80,6 +80,7 @@ void sphere::bouger(const glm::mat4& paperModel, float dt, std::vector<float>& v
     if (pos.y > PAPER_HEIGHT - radius) { pos.y = PAPER_HEIGHT - radius; vel.y = -vel.y * e; }
 
     collisionsMurs(mazeVert);
+    //collisionsMurs(movingWall);
 
     glm::vec2 delta = pos - old;            // déplacement réel de cette frame
     for (size_t i = 0; i < vert.size(); i += 5) {
@@ -115,7 +116,7 @@ void sphere::collisionsMurs(const std::vector<float>& mazeVert)
 {
     const float e = 0.4f;
 
-    for (size_t k = 0; k + 40 <= mazeVert.size(); k += 40) {   // 1 mur = 100 floats
+    for (size_t k = 0; k + 40 <= mazeVert.size(); k += 40) {   // 1 mur = 40 floats
         float x0 = mazeVert[k],      y0 = mazeVert[k + 1];       // sommet 0 du dessus
         float x1 = mazeVert[k + 10], y1 = mazeVert[k + 11];      // sommet 2 du dessus
 

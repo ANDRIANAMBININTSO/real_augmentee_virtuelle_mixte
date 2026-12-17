@@ -55,7 +55,7 @@ public:
 
     Cell& getFirstCell();
     void createGrid();
-    void printGrid(vector<float>& WALL, vector<unsigned int>& indices);
+    void printGrid(vector<float>& WALL, vector<float>& MOVING_WALL, vector<unsigned int>& indices);
     void generateLabyrinth(Cell& c);
     void determineMovingWalls();
     bool isAValidWall(Cell& c, movingWall& mw);
